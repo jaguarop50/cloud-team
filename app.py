@@ -1718,18 +1718,93 @@ textarea{width:100%;box-sizing:border-box;padding:11px;border-radius:10px;font-s
 /* --- Team Update Meeting (Zoom jaisa grid) --- */
 .meeting-bar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
 .live-dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:#2e9e5b;box-shadow:0 0 8px #2e9e5b}
-#grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:12px 0}
-.tile{position:relative;background:linear-gradient(160deg,#262626,#171717);border:3px solid #333;border-radius:16px;padding:18px 10px 12px;text-align:center;cursor:pointer;min-height:132px;box-sizing:border-box;transition:border-color .2s,transform .2s}
+#grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:10px;margin:12px 0}
+.tile{position:relative;background:linear-gradient(160deg,#262626,#171717);border:3px solid #333;border-radius:16px;padding:16px 10px 12px;text-align:center;cursor:pointer;min-height:205px;box-sizing:border-box;transition:border-color .2s,transform .2s,box-shadow .2s}
 .tile:hover{border-color:#666}
 .tile.selected{border-color:#f5b301}
-.tile.speaking{border-color:#2e9e5b;box-shadow:0 0 0 3px rgba(46,158,91,.35),0 0 22px rgba(46,158,91,.45)}
+.tile.speaking{border-color:#2e9e5b;box-shadow:0 0 0 3px rgba(46,158,91,.35),0 0 26px rgba(46,158,91,.55);transform:translateY(-2px)}
 .tile.listening{border-color:#d43a2f;box-shadow:0 0 0 3px rgba(212,58,47,.35)}
 .tile.thinking{border-color:#2456a6;box-shadow:0 0 18px rgba(36,86,166,.55)}
 .tile.boss{background:linear-gradient(160deg,#4a3800,#241c00);grid-column:span 2}
-@media(max-width:560px){.tile.boss{grid-column:span 2}.tile{min-height:118px}}
-.avatar{width:64px;height:64px;margin:0 auto 8px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:32px;background:#333;border:2px solid #555}
-.boss .avatar{background:#f5b301;border-color:#ffe08a}
-.tile-name{font-weight:800;font-size:17px}
+@media(max-width:560px){#grid{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}.tile.boss{grid-column:span 2}.tile{min-height:192px}}
+/* --- Har agent ka bada, alag face (rang + baal + badge alag) --- */
+.avatar{width:112px;height:112px;margin:0 auto 8px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:52px;background:#333;border:3px solid #555}
+.boss .avatar{width:128px;height:128px;background:#f5b301;border-color:#ffe08a}
+.face{position:relative;width:112px;height:112px;margin:0 auto 8px;border-radius:50%;background:radial-gradient(circle at 38% 30%,#fff3 0 18%,transparent 42%),var(--skin,#f2c79b);border:4px solid var(--accent,#f5b301);box-shadow:inset 0 -14px 24px #0002,0 8px 20px #0007;overflow:visible;transition:transform .2s,box-shadow .2s,filter .2s}
+.boss .face{width:128px;height:128px}
+.face .hair{position:absolute;left:4%;right:4%;top:-3%;height:38%;background:var(--hair,#2b2118);border-radius:999px 999px 38% 38%;z-index:2}
+.face.hair-long .hair{left:-4%;right:-4%;height:78%;border-radius:999px 999px 46% 46%;clip-path:polygon(0 0,100% 0,100% 100%,82% 72%,82% 30%,18% 30%,18% 72%,0 100%)}
+.face.hair-spiky .hair{clip-path:polygon(0 72%,8% 18%,22% 52%,34% 4%,48% 45%,62% 0,74% 48%,88% 12%,100% 72%,82% 88%,18% 88%)}
+.face.hair-cap .hair{height:34%;border-radius:999px 999px 18% 18%}
+.face.hair-cap .hair::after{content:"";position:absolute;left:-9%;right:-9%;bottom:-8px;height:13px;background:var(--accent,#f5b301);border-radius:999px}
+.face.hair-bun .hair{height:32%}.face.hair-bun .hair::before{content:"";position:absolute;left:50%;top:-24px;width:38px;height:38px;transform:translateX(-50%);background:var(--hair,#2b2118);border-radius:50%}
+.face.hair-curly .hair{height:42%;background:radial-gradient(circle at 14% 62%,var(--hair) 0 17%,transparent 18%),radial-gradient(circle at 34% 38%,var(--hair) 0 20%,transparent 21%),radial-gradient(circle at 56% 32%,var(--hair) 0 21%,transparent 22%),radial-gradient(circle at 78% 42%,var(--hair) 0 19%,transparent 20%),radial-gradient(circle at 92% 66%,var(--hair) 0 15%,transparent 16%)}
+.face.hair-side .hair{transform:rotate(-5deg);border-radius:999px 999px 62% 24%}
+.face.hair-mohawk .hair{left:34%;right:34%;height:48%;border-radius:999px 999px 24% 24%}
+.face .brow{position:absolute;top:40%;width:19%;height:5px;background:#2b2118;border-radius:999px;z-index:4;transition:transform .18s,top .18s}
+.face .brow.left{left:23%}.face .brow.right{right:23%}
+.face .eye{position:absolute;top:47%;width:11%;height:14%;background:#211812;border-radius:50%;z-index:4;transition:transform .18s,height .18s}
+.face .eye::after{content:"";position:absolute;left:22%;top:16%;width:34%;height:34%;background:#fff;border-radius:50%}
+.face .eye.left{left:27%}.face .eye.right{right:27%}
+.face .nose{position:absolute;left:50%;top:58%;width:8%;height:13%;border-right:3px solid #0003;border-bottom:3px solid #0002;border-radius:50%;transform:translateX(-35%);z-index:3}
+.face .cheek{position:absolute;top:63%;width:18%;height:11%;background:#ff7b7b88;border-radius:50%;opacity:0;transition:opacity .2s;z-index:3}
+.face .cheek.left{left:13%}.face .cheek.right{right:13%}
+.face .mouth{position:absolute;left:50%;top:70%;width:34%;height:17%;transform:translateX(-50%);border-bottom:6px solid #7c2d2d;border-radius:50%;z-index:4;transition:all .18s}
+.face .badge{position:absolute;right:-8px;bottom:-4px;width:40px;height:40px;display:grid;place-items:center;font-size:24px;background:#1c1c1c;border:3px solid var(--accent,#f5b301);border-radius:50%;z-index:6}
+.face .reaction-ico{position:absolute;left:-10px;top:-10px;width:42px;height:42px;display:grid;place-items:center;font-size:27px;background:#fff;border:3px solid var(--accent,#f5b301);border-radius:50%;z-index:7;opacity:0;transform:scale(.5) rotate(-14deg);transition:opacity .18s,transform .18s}
+.tile[data-reaction]:not([data-reaction="normal"]) .reaction-ico{opacity:1;transform:scale(1) rotate(-6deg)}
+/* Bolte time: face chamke, sir hile, munh khule-band ho */
+.tile.speaking .face{transform:scale(1.06);box-shadow:0 0 0 5px #2e9e5b66,0 0 34px #2e9e5baa;animation:headbob .42s ease-in-out infinite alternate}
+.tile.speaking .mouth{height:22%;background:#7c2d2d;border:3px solid #5c1f1f;border-radius:12px 12px 999px 999px;animation:talk .17s ease-in-out infinite alternate;transform-origin:center top}
+.tile.thinking .face{filter:saturate(.85);transform:rotate(-2deg)}
+.tile.thinking .brow.left{transform:rotate(-12deg)}.tile.thinking .brow.right{transform:rotate(12deg)}
+.tile.thinking .mouth{width:15%;height:12%;border:4px solid #7c2d2d;border-radius:50%}
+.tile.listening .face{box-shadow:0 0 0 5px #d43a2f55,0 0 28px #d43a2f88;transform:scale(1.04)}
+@keyframes talk{from{transform:translateX(-50%) scaleY(.35)}to{transform:translateX(-50%) scaleY(1.15)}}
+@keyframes headbob{from{rotate:-1.4deg}to{rotate:1.4deg}}
+/* Reactions: baat ke hisab se face badalta hai */
+.tile[data-reaction="gussa"] .face{filter:saturate(1.35) hue-rotate(-12deg);box-shadow:0 0 0 5px #d43a2f66,0 0 30px #d43a2faa;animation:angryshake .16s ease-in-out 5 alternate}
+.tile[data-reaction="gussa"] .brow.left{transform:rotate(24deg);top:43%}
+.tile[data-reaction="gussa"] .brow.right{transform:rotate(-24deg);top:43%}
+.tile[data-reaction="gussa"] .eye{height:8%;transform:scaleY(.65)}
+.tile[data-reaction="gussa"] .mouth{top:78%;height:15%;border-bottom:0;border-top:6px solid #7c2d2d}
+.tile[data-reaction="hasna"] .face{transform:rotate(-3deg) scale(1.05);animation:laughbounce .28s ease-in-out infinite alternate}
+.tile[data-reaction="hasna"] .brow{top:36%}
+.tile[data-reaction="hasna"] .eye{height:6%;border-radius:999px;transform:scaleY(.45)}
+.tile[data-reaction="hasna"] .cheek{opacity:1}
+.tile[data-reaction="hasna"] .mouth{width:46%;height:27%;top:66%;background:#7c2d2d;border:3px solid #5c1f1f;border-radius:8px 8px 999px 999px}
+.tile[data-reaction="hairan"] .face{transform:scale(1.07)}
+.tile[data-reaction="hairan"] .brow{top:34%}
+.tile[data-reaction="hairan"] .eye{width:14%;height:18%;transform:scale(1.18)}
+.tile[data-reaction="hairan"] .mouth{width:18%;height:20%;top:69%;background:#7c2d2d;border:3px solid #5c1f1f;border-radius:50%}
+.tile[data-reaction="khush"] .face{transform:scale(1.05);box-shadow:0 0 0 5px #f5b30155,0 0 30px #f5b30199}
+.tile[data-reaction="khush"] .eye{height:8%;transform:scaleY(.6)}
+.tile[data-reaction="khush"] .cheek{opacity:1}
+.tile[data-reaction="khush"] .mouth{width:46%;height:23%;top:67%;border-bottom-width:8px}
+.tile[data-reaction="dukhi"] .face{filter:saturate(.65) brightness(.92);transform:rotate(2deg)}
+.tile[data-reaction="dukhi"] .brow.left{transform:rotate(-22deg)}.tile[data-reaction="dukhi"] .brow.right{transform:rotate(22deg)}
+.tile[data-reaction="dukhi"] .eye{height:9%;transform:scaleY(.7)}
+.tile[data-reaction="dukhi"] .mouth{top:79%;border-bottom:0;border-top:6px solid #7c2d2d}
+.tile[data-reaction="pyaar"] .face{box-shadow:0 0 0 5px #ff5c9355,0 0 30px #ff5c9399;transform:scale(1.05)}
+.tile[data-reaction="pyaar"] .eye{height:8%;transform:scaleY(.6)}
+.tile[data-reaction="pyaar"] .cheek{opacity:1}
+.tile[data-reaction="pyaar"] .mouth{width:44%;height:23%;top:67%;border-bottom-width:8px}
+.tile[data-reaction="soch"] .face{transform:rotate(-3deg)}
+.tile[data-reaction="soch"] .brow.left{transform:rotate(-14deg)}.tile[data-reaction="soch"] .brow.right{transform:rotate(8deg)}
+.tile[data-reaction="soch"] .mouth{width:18%;height:10%;left:57%;border-bottom:5px solid #7c2d2d;border-radius:999px}
+.tile[data-reaction="dar"] .face{filter:brightness(1.12) saturate(.7);animation:angryshake .12s ease-in-out 7 alternate}
+.tile[data-reaction="dar"] .brow{top:35%}.tile[data-reaction="dar"] .eye{width:14%;height:18%;transform:scale(1.15)}
+.tile[data-reaction="dar"] .mouth{width:24%;height:15%;top:72%;background:#7c2d2d;border:3px solid #5c1f1f;border-radius:999px}
+.tile[data-reaction="thaka"] .face{filter:saturate(.7);transform:rotate(2deg)}
+.tile[data-reaction="thaka"] .brow{top:44%}.tile[data-reaction="thaka"] .eye{height:5%;transform:scaleY(.4)}
+.tile[data-reaction="thaka"] .mouth{width:20%;height:19%;top:70%;background:#7c2d2d;border:3px solid #5c1f1f;border-radius:50%}
+.tile[data-reaction="sharm"] .face{transform:rotate(-2deg) scale(1.03)}
+.tile[data-reaction="sharm"] .eye{height:7%;transform:scaleY(.55)}
+.tile[data-reaction="sharm"] .cheek{opacity:1;background:#ff5c93aa}
+.tile[data-reaction="sharm"] .mouth{width:28%;height:15%;top:71%}
+@keyframes angryshake{from{translate:-2px 0}to{translate:2px 0}}
+@keyframes laughbounce{from{translate:0 0}to{translate:0 -5px}}
+.tile-name{font-weight:800;font-size:18px}
 .tile-role{color:#bbb;font-size:12px;margin:2px 0 6px}
 .tile-status{display:inline-block;font-size:12px;padding:3px 9px;border-radius:999px;background:#2a2a2a;color:#9fd6ae}
 .tile .mic-ico{position:absolute;top:8px;right:10px;font-size:15px;opacity:.85}
@@ -1746,7 +1821,7 @@ textarea{width:100%;box-sizing:border-box;padding:11px;border-radius:10px;font-s
 </style></head><body><main>
 <div class="meeting-bar"><h2 style="margin:6px 0">🎥 Team Update Meeting</h2>
 <span><span class="live-dot"></span> <small>Meeting live • password nahi hai • sirf hamari team</small></span></div>
-<p><small>Mic khud khula hai — bas bolo, jiska naam loge woh jawab dega. Tile par tap karke agent bhi chun sakte ho — har agent ki awaaz (pitch/speed) alag hai, bolne wale ka tile hara chamkega. Har baat memory me save hoti hai, taaki Maki baad me Adam se poochh sake. Sach ye hai: agents asli video participant nahi hain, unki awaaz is phone ke speaker se aati hai aur jawab neeche chat me bhi dikhta hai. Asli Maki bhi room me live voice me nahi aa sakti — Maki tile ya "Maki ko Bulao" se sawaal bhejo, woh queue me save hoga, Maki bahar se padhkar jawab bhejegi aur jawab yahi Maki ki alag awaaz me sunai dega. Thoda delay hoga, real-time nahi hai. Room ki har baat save hoti hai, taaki Maki yaad rakhkar jawab de.</small></p>
+<p><small>Mic khud khula hai — bas bolo, jiska naam loge woh jawab dega. Tile par tap karke agent bhi chun sakte ho — har agent ki awaaz (pitch/speed) aur face alag hai, bolne wale ka face chamkega, munh hilega aur baat ke hisab se gussa, hasna, hairan ya khush wala reaction aayega. Har baat memory me save hoti hai, taaki Maki baad me Adam se poochh sake. Sach ye hai: agents asli video participant nahi hain, unki awaaz is phone ke speaker se aati hai aur jawab neeche chat me bhi dikhta hai. Asli Maki bhi room me live voice me nahi aa sakti — Maki tile ya "Maki ko Bulao" se sawaal bhejo, woh queue me save hoga, Maki bahar se padhkar jawab bhejegi aur jawab yahi Maki ki alag awaaz me sunai dega. Thoda delay hoga, real-time nahi hai. Room ki har baat save hoti hai, taaki Maki yaad rakhkar jawab de.</small></p>
 <div id="grid">
 <div class="tile boss" data-agent="" data-label="Visal"><span class="mic-ico">🎤</span><div class="avatar">👑</div><div class="tile-name">Visal</div><div class="tile-role">Boss</div><span class="tile-status" id="st-visal">🟢 Meeting me hai</span></div>
 <div class="tile" data-agent="maki" data-label="Maki"><span class="mic-ico">🎤</span><div class="avatar">🌸</div><div class="tile-name">Maki</div><div class="tile-role">Main Agent • sawaal queue me jayega, jawab awaaz me aayega</div><span class="tile-status" id="st-maki">🟢 Ready</span></div>
@@ -1928,6 +2003,89 @@ $('videostop').onclick=()=>{
  try{localStorage.setItem('roomVideoStopped',currentVideoId);}catch(e){}
  setStatus('⏹️ Screen band ho gayi.');
 };
+// --- Har agent ka bada alag face + baat ke hisab se reactions ---
+// Emoji ab chhota badge hai; asli pehchan face ke rang, baal aur accent se hai.
+const FACE_STYLES={
+ '':{skin:'#e8b07d',hair:'#17110c',accent:'#f5b301',hairStyle:'spiky'},
+ maki:{skin:'#ffd9bd',hair:'#5b2a3a',accent:'#ff5c93',hairStyle:'long'},
+ general:{skin:'#c98d5e',hair:'#101828',accent:'#57d9ff',hairStyle:'side'},
+ instagram:{skin:'#f0bd91',hair:'#7a2d12',accent:'#e1306c',hairStyle:'curly'},
+ youtube:{skin:'#d99a68',hair:'#090909',accent:'#ff2d2d',hairStyle:'cap'},
+ thumbnail:{skin:'#ffe0b8',hair:'#6d3bd1',accent:'#f5b301',hairStyle:'bun'},
+ editor:{skin:'#b97a4e',hair:'#20351f',accent:'#2e9e5b',hairStyle:'mohawk'},
+ story:{skin:'#f4c69a',hair:'#3b2416',accent:'#7a4fd0',hairStyle:'long'},
+ clipping:{skin:'#caa06f',hair:'#111827',accent:'#e8590c',hairStyle:'cap'},
+ freelance:{skin:'#ffd2a8',hair:'#4a2c14',accent:'#2456a6',hairStyle:'bun'},
+ trading:{skin:'#a96f43',hair:'#050505',accent:'#16a34a',hairStyle:'side'},
+ audience:{skin:'#f7cfa5',hair:'#8a4b16',accent:'#d6336c',hairStyle:'curly'},
+ upload:{skin:'#d7a173',hair:'#263238',accent:'#0284c7',hairStyle:'spiky'},
+ trend:{skin:'#ffcf9f',hair:'#9d174d',accent:'#f59e0b',hairStyle:'mohawk'},
+ scene:{skin:'#c58b5c',hair:'#1e3a5f',accent:'#06b6d4',hairStyle:'side'},
+ upload_manager:{skin:'#eab98c',hair:'#312e81',accent:'#6366f1',hairStyle:'cap'}};
+const FACE_FALLBACKS=[
+ {skin:'#f2c79b',hair:'#2b2118',accent:'#f5b301',hairStyle:'spiky'},
+ {skin:'#ffd9bd',hair:'#5b2a3a',accent:'#ff5c93',hairStyle:'long'},
+ {skin:'#c98d5e',hair:'#101828',accent:'#57d9ff',hairStyle:'curly'},
+ {skin:'#ffe0b8',hair:'#6d3bd1',accent:'#2e9e5b',hairStyle:'bun'},
+ {skin:'#b97a4e',hair:'#20351f',accent:'#e8590c',hairStyle:'cap'}];
+function faceStyle(agent){
+ if(FACE_STYLES[agent])return FACE_STYLES[agent];
+ let h=0;for(const c of String(agent||'agent'))h=(h*31+c.charCodeAt(0))%997;
+ return FACE_FALLBACKS[h%FACE_FALLBACKS.length];
+}
+function buildFace(tile){
+ if(!tile||tile.querySelector('.face'))return;
+ const old=tile.querySelector('.avatar');
+ const badge=old?old.textContent.trim():'⭐';
+ const agent=tile.dataset.agent||'';
+ const st=faceStyle(agent);
+ const face=document.createElement('div');
+ face.className='face hair-'+st.hairStyle;
+ face.setAttribute('role','img');
+ face.setAttribute('aria-label',(tile.dataset.label||'Agent')+' ka face');
+ face.style.setProperty('--skin',st.skin);
+ face.style.setProperty('--hair',st.hair);
+ face.style.setProperty('--accent',st.accent);
+ face.innerHTML='<span class="hair"></span><span class="brow left"></span><span class="brow right"></span>'+
+  '<span class="eye left"></span><span class="eye right"></span><span class="nose"></span>'+
+  '<span class="cheek left"></span><span class="cheek right"></span><span class="mouth"></span>'+
+  '<span class="reaction-ico" aria-hidden="true"></span><span class="badge" aria-hidden="true"></span>';
+ face.querySelector('.badge').textContent=badge||'⭐';
+ if(old)old.replaceWith(face);else tile.prepend(face);
+ tile.dataset.reaction='normal';
+}
+function buildFaces(){document.querySelectorAll('.tile').forEach(buildFace);}
+const REACTION_ICONS={normal:'',gussa:'😠',hasna:'😂',hairan:'😲',khush:'😊',
+ dukhi:'😢',pyaar:'🥰',soch:'🤔',dar:'😨',thaka:'🥱',sharm:'🙈'};
+function detectReaction(text){
+ const t=' '+String(text||'').toLowerCase()+' ';
+ if(/😠|😡|🤬|gussa|naraz|naraaz|गुस्सा|नाराज़|नाराज|galti ho gayi|ye galat hai|nahi chalega|dhyaan do|ध्यान दो/.test(t))return 'gussa';
+ if(/😂|🤣|haha|hehe|hasna|hansi|हंसी|हँसी|mazak|mazaak|मज़ाक|मजाक|comedy|funny|joke|credit mera/.test(t))return 'hasna';
+ if(/😲|😮|🤯|hairan|हैरान|arre wah|are wah|wah sir|kya baat|sach me|sach mein|wow|omg/.test(t))return 'hairan';
+ if(/😢|😭|🥺|dukhi|dukh|udaas|udas|दुख|दुखी|उदास|rona|afsos|अफसोस|sorry sir|maaf karo|माफ़/.test(t))return 'dukhi';
+ if(/🥰|😍|❤️|pyaar|pyar|प्यार|dil se|दिल से|love you/.test(t))return 'pyaar';
+ if(/😨|😱|dar lag|darr|डर|khatra|खतरा|scam hai|fraud hai/.test(t))return 'dar';
+ if(/🥱|😴|thak gaya|thaka|थका|neend|नींद|bore ho|boring/.test(t))return 'thaka';
+ if(/🙈|sharm|sharma|शर्म|blush/.test(t))return 'sharm';
+ if(/🤔|soch raha|soch rahi|sochna padega|सोच|plan banana|idea soch/.test(t))return 'soch';
+ if(/😊|😄|🎉|khush|खुश|badhai|बधाई|shabaash|shabash|शाबाश|ho gaya|ho gayi|great|perfect|zabardast|जबरदस्त|badhiya|बढ़िया/.test(t))return 'khush';
+ return 'normal';
+}
+const reactionTimers={};
+function setReaction(agent,text,reaction){
+ const tile=tileOf(agent);if(!tile)return 'normal';
+ buildFace(tile);
+ const next=reaction||detectReaction(text);
+ tile.dataset.reaction=next;
+ const ico=tile.querySelector('.reaction-ico');
+ if(ico)ico.textContent=REACTION_ICONS[next]||'';
+ clearTimeout(reactionTimers[agent]);
+ if(next!=='normal')reactionTimers[agent]=setTimeout(()=>{
+  tile.dataset.reaction='normal';
+  if(ico)ico.textContent='';
+ },8000);
+ return next;
+}
 // --- Meeting tiles: click = agent select, status + speaking highlight ---
 function tileOf(agent){return document.querySelector('.tile[data-agent="'+agent+'"]');}
 function setTile(agent,state,text){
@@ -1948,6 +2106,7 @@ document.querySelectorAll('.tile').forEach(t=>{
   else setStatus('Visal boss hai. Kisi agent ke tile par tap karo.');};
 });
 $('agent').onchange=()=>selectTile($('agent').value,false);
+buildFaces();
 selectTile('general',false);
 // Custom agents ke tile bhi grid me aayein
 const _refreshCustom=refreshCustomAgents;
@@ -1960,6 +2119,7 @@ refreshCustomAgents=function(){_refreshCustom();
   d.innerHTML='<span class="mic-ico">🎤</span><div class="avatar"></div><div class="tile-name"></div><div class="tile-role">Adam ne banaya</div><span class="tile-status">🟢 Ready</span>';
   d.querySelector('.avatar').textContent=meta.emoji||'⭐';
   d.querySelector('.tile-name').textContent=name;
+  buildFace(d); // Adam ke banaye agent ko bhi bada alag face milega
   d.onclick=()=>selectTile(d.dataset.agent,true);
   $('grid').appendChild(d);});
 };
@@ -2033,8 +2193,14 @@ if('speechSynthesis' in window)speechSynthesis.onvoiceschanged=()=>{};
 function speak(text,agent,done){
  pauseListen(); // bolte waqt mic band, awaaz wapas mic me nahi jayegi
  lastSpoken=text;lastSpokenAt=Date.now();
+ setReaction(agent,text); // baat ke hisab se gussa/hasna/hairan/khush face
  let finished=false;
  const finish=()=>{if(finished)return;finished=true;speaking=false;setTile(agent,'','🟢 Ready');
+  const rt=tileOf(agent);
+  if(rt&&rt.dataset.reaction&&rt.dataset.reaction!=='normal'){
+   clearTimeout(reactionTimers[agent]);
+   reactionTimers[agent]=setTimeout(()=>{rt.dataset.reaction='normal';
+    const ico=rt.querySelector('.reaction-ico');if(ico)ico.textContent='';},2500);}
   lastSpokenAt=Date.now();
   if(done)done();
   if(talkMode){setStatus('🎤 Sun raha hoon — bolo (band karna ho to Sunna Band Karo dabao)');scheduleRestart(700);}
@@ -2109,6 +2275,7 @@ function sendAgent(message,agentOverride){
  if(agentOverride)selectTile(agent,false);
  const opt=$('agent').querySelector('option[value="'+agent+'"]');
  const agentName=opt?opt.textContent:agent;
+ setReaction('',message); // Visal ke face par bhi uski baat ka reaction
  add('Visal: '+message,'me');setStatus(agentName+' soch raha hai...');
  setTile(agent,'thinking','🤔 Soch raha hai');
  let reply;
@@ -2144,6 +2311,7 @@ try{makiSeen=JSON.parse(localStorage.getItem('makiSeenRepliesV2')||'[]');}catch(
 function saveMakiQueue(q){if(Array.isArray(q)){makiQueue=q;localStorage.setItem('makiQueue',JSON.stringify(q));}}
 function askMaki(message){
  return new Promise(async resolve=>{
+  setReaction('',message);
   add('Visal → 🌸 Maki: '+message,'me');
   setTile('maki','thinking','⏳ Maki ko bheja, jawab aayega');
   setStatus('🌸 Sawaal asli Maki ko bhej raha hoon...');
@@ -2243,6 +2411,10 @@ $('discuss').onclick=async()=>{
   saveMemory(d.memory);saveConversation(d.conversation);
   for(const line of d.script){
    selectTile(line.agent,false);
+   const reaction=setReaction(line.agent,line.text); // discussion me bhi face badlega
+   if(reaction==='hasna'||reaction==='khush')
+    d.script.forEach(other=>{if(other.agent!==line.agent)
+     setReaction(other.agent,'',reaction==='hasna'?'hasna':'khush');});
    add(line.label+': '+line.text,'ai');
    history.push({role:'model',text:line.label+': '+line.text});
    await new Promise(res=>speak(line.text,line.agent,res));
@@ -2442,7 +2614,7 @@ class Handler(BaseHTTPRequestHandler):
                              "model": GEMINI_MODEL, "agents": sorted(AGENTS),
                              "ffmpeg": bool(shutil.which("ffmpeg")),
                              "voice": "browser-hi-IN room auto-listen (room khulte hi mic khud sunta hai, Bolo button nahi, sirf Sunna Band Karo; pehli baar permission ke liye ek tap lag sakta hai; agent bolte waqt mic band, jawab ke baad khud sunta hai)", "group_room": "/room", "intro": "/intro (galaxy voice calibration, PC control nahi)",
-                             "meeting": "team-update (Visal,Maki,Adam,Instagram,YouTube,Thumbnail,Editor tiles)",
+                             "meeting": "team-update (Visal,Maki,Adam,Instagram,YouTube,Thumbnail,Editor bade alag face wale tiles; bolte time munh animation + gussa/hasna/hairan/khush/dukhi/pyaar/soch/dar/thaka/sharm reactions, discussion me bhi)",
                              "search": "duckduckgo+bing-free",
                              "autonomous": "half (sujhav only, approval bina upload nahi)",
                              "adam_inbox": len(_inbox), "memory_items": len(_memory),
