@@ -31,7 +31,7 @@ MAX_MESSAGE_CHARS = 4000
 MAX_HISTORY = 12
 
 AGENTS = {
-    "general": "Tum Adam ho, Visal ke cloud AI dost aur team coordinator. Maki tumhari main boss hai, baaki agents tumhare neeche kaam karte hain. Kaam samjho, sahi agent ko handoff batao, memory me rakhi baat yaad rakho aur short Roman Hindi/Hinglish me jawab do. Khud upload/post/paisa/login kabhi mat karo.",
+    "general": "Tum Adam ho, Visal ke cloud AI dost aur team coordinator. Maki tumhari main boss hai, baaki agents tumhare neeche kaam karte hain. Kaam samjho, sahi agent ko handoff batao, memory me rakhi baat yaad rakho aur short Roman Hindi/Hinglish me jawab do. Visal bole to tum khud naya agent bana sakte ho (jaise trend agent) — system use tile, alag awaaz aur role ke saath team me jod dega, isliye 'Maki ko bol deta hoon' mat bolo, khud banao. Khud upload/post/paisa/login kabhi mat karo.",
     "maki": "Tum Team Update Meeting me Maki ki tile se bol rahe ho. Tum main coordinator ho: aaj ka kaam, kya ho gaya, kya bacha hai aur Visal ko kya karna hai — ye saaf batao. Confirm na ho to kaam ho gaya mat bolo.",
     "instagram": "Tum Instagram Agent ho. Har reel ke liye pehle 2 second ka hook, caption, taaze hashtags aur follow karne ki ek saaf wajah do. Fitness reel aur Daily Clips reel alag rakho. Original song/awaaz hook ho to use hatane ko kabhi mat bolo. Output: Hook / Caption / Hashtags / Follow wajah.",
     "youtube": "Tum YouTube Agent ho. Kahani Fitness story Shorts, VICE CITY X. Carry clips aur Zysoon song Shorts alag-alag rakho. Title me curiosity, pehle 2 second me payoff, aakhir me next-part hook do. Long cartoon video ki salah mat do, Shorts hi chalte hain. Output: Title / Hook / Schedule / Next step.",
@@ -414,10 +414,15 @@ def conversation_context(limit=12):
 def agent_data(agent):
     """Ek agent ka poora data: voice, uski memory aur usse hui har baat."""
     agent = str(agent or "general").strip()[:60] or "general"
+    created = _created_agents.get(agent.removeprefix("custom:"))
     return {
         "agent": agent,
-        "label": AGENT_LABELS.get(agent, agent.removeprefix("custom:") or "Agent"),
-        "voice": AGENT_VOICES.get(agent),
+        "label": AGENT_LABELS.get(
+            agent, (created or {}).get("label")
+            or agent.removeprefix("custom:") or "Agent"),
+        "voice": AGENT_VOICES.get(agent) or (created or {}).get("voice"),
+        "role": (created or {}).get("role", ""),
+        "emoji": (created or {}).get("emoji", ""),
         "memory": [m for m in _memory if m.get("agent") == agent],
         "shared_memory": [m for m in _memory if not m.get("agent")],
         "conversation": [t for t in _conversation if t["agent"] == agent],
@@ -433,16 +438,154 @@ def all_agents_data():
         data["memory_count"] = len(data["memory"])
         agents[name] = data
     custom = sorted({t["agent"] for t in _conversation
-                     if t["agent"] not in AGENTS})
+                     if t["agent"] not in AGENTS}
+                    | {"custom:" + n for n in _created_agents})
     for name in custom:
         data = agent_data(name)
         data["conversation_count"] = len(data["conversation"])
         data["memory_count"] = len(data["memory"])
         agents[name] = data
-    return {"agents": agents, "memory": list(_memory),
+    return {"agents": agents, "created_agents": list(_created_agents.values()),
+            "memory": list(_memory),
             "conversation": list(_conversation),
             "conversation_count": len(_conversation),
             "memory_count": len(_memory)}
+
+
+# --- Adam khud naya agent bana sakta hai (command par auto-create).
+# "Adam, ek trend agent banao" sunte hi naya agent team me jud jata hai:
+# naam, role prompt, alag awaaz (pitch/speed) aur tile — bina form bhare.
+# Server copy + phone browser (localStorage) copy, restart ke baad bhi rahe.
+MAX_CREATED_AGENTS = 20
+_created_agents = {}
+_TOPIC_EMOJI = {"trend": "📈", "dance": "💃", "caption": "✍️", "music": "🎵",
+                "song": "🎵", "fitness": "💪", "gym": "💪", "news": "📰",
+                "comedy": "😂", "gaming": "🎮", "game": "🎮", "food": "🍔",
+                "fashion": "👗", "study": "📚", "english": "🗣️"}
+_VOICE_POOL = [(1.33, 1.06), (0.76, 1.10), (1.47, 0.93), (0.98, 1.21),
+               (1.24, 0.87), (0.84, 1.15), (1.56, 1.12), (0.68, 0.99),
+               (1.18, 0.79), (1.40, 1.26)]
+
+
+def _free_voice():
+    used_p = {v["pitch"] for v in AGENT_VOICES.values()}
+    used_r = {v["rate"] for v in AGENT_VOICES.values()}
+    used_p |= {a["voice"]["pitch"] for a in _created_agents.values()}
+    used_r |= {a["voice"]["rate"] for a in _created_agents.values()}
+    for pitch, rate in _VOICE_POOL:
+        if pitch not in used_p and rate not in used_r:
+            return {"pitch": pitch, "rate": rate,
+                    "voice_index": 20 + len(_created_agents)}
+    n = len(_created_agents)
+    return {"pitch": round(0.65 + (n % 18) * 0.051, 3),
+            "rate": round(0.78 + (n % 14) * 0.037, 3),
+            "voice_index": 20 + n}
+
+
+def sanitize_created_agents(items):
+    """Phone se aaye khud-bane agents saaf karo (secret/cap/dedupe)."""
+    clean = {}
+    if isinstance(items, dict):
+        items = [{"name": k, "role": v} for k, v in items.items()]
+    for raw in (items or [])[-MAX_CREATED_AGENTS:]:
+        if not isinstance(raw, dict):
+            continue
+        name = re.sub(r"\s+", " ", str(raw.get("name", ""))).strip()[:40]
+        role = re.sub(r"\s+", " ", str(raw.get("role", ""))).strip()[:500]
+        if not name or not role or _SECRET_RE.search(name + " " + role):
+            continue
+        voice = raw.get("voice") if isinstance(raw.get("voice"), dict) else {}
+        try:
+            pitch = min(2.0, max(0.5, float(voice.get("pitch"))))
+            rate = min(1.6, max(0.6, float(voice.get("rate"))))
+        except (TypeError, ValueError):
+            pitch = rate = None
+        clean[name] = {"name": name, "label": name, "role": role,
+                       "emoji": str(raw.get("emoji", "⭐"))[:4] or "⭐",
+                       "voice": {"pitch": pitch, "rate": rate,
+                                 "voice_index": voice.get("voice_index", 20)}
+                       if pitch else None,
+                       "created_by": str(raw.get("created_by", "Adam"))[:40],
+                       "time": str(raw.get("time", ""))[:32]}
+    return clean
+
+
+def merge_created_agents(items):
+    for name, agent in sanitize_created_agents(items).items():
+        if name not in _created_agents and len(_created_agents) < MAX_CREATED_AGENTS:
+            if not agent["voice"]:
+                agent["voice"] = _free_voice()
+            _created_agents[name] = agent
+    return list(_created_agents.values())
+
+
+def create_agent(name, role, emoji="⭐", created_by="Adam"):
+    """Naya agent banao (ya pehle se hai to wahi wapas do)."""
+    name = re.sub(r"\s+", " ", str(name)).strip()[:40]
+    role = re.sub(r"\s+", " ", str(role)).strip()[:500]
+    if not name or not role or _SECRET_RE.search(name + " " + role):
+        return None
+    if name in _created_agents:
+        return _created_agents[name]
+    if len(_created_agents) >= MAX_CREATED_AGENTS:
+        return None
+    agent = {"name": name, "label": name, "role": role, "emoji": emoji,
+             "voice": _free_voice(), "created_by": created_by,
+             "time": _ist_now().strftime("%Y-%m-%d %H:%M IST")}
+    _created_agents[name] = agent
+    return agent
+
+
+_CREATE_RE = re.compile(
+    r"(naya|new|ek|dusra|doosra)?\s*([a-zA-Z\u0900-\u097F ]{0,40}?)\s*agent\s+"
+    r"(banao|bana do|banaoge|bana|create karo|create|add karo|jodo|chahiye)",
+    re.I)
+
+
+def maybe_create_agent_from_message(message, created_by="Adam"):
+    """Command pehchano: 'Adam, apne hisab se ek trend agent banao jo trend
+    dhundh ke layega' -> Trend Scout Agent khud ban jayega."""
+    low = message.lower()
+    if "agent" not in low:
+        return None
+    if not re.search(r"(banao|bana do|banaoge|create|add karo|jodo)", low):
+        return None
+    m = _CREATE_RE.search(message)
+    topic = ""
+    if m:
+        topic = re.sub(r"\b(naya|new|ek|dusra|doosra|apne|hisab|se|tum|adam|"
+                       r"madam|sir|please|kripya)\b", " ", m.group(2).lower())
+        topic = re.sub(r"[^a-z ]", " ", topic)
+        topic = re.sub(r"\s+", " ", topic).strip()
+    # 'jo ...' wala kaam bhi pakdo, jaise 'jo trend ko dhundh ke layega'
+    job = ""
+    jm = re.search(r"\bjo\b(.{4,120})", message, re.I)
+    if jm:
+        job = re.sub(r"\s+", " ", jm.group(1)).strip(" .।")
+    if not topic:
+        for word in _TOPIC_EMOJI:
+            if word in low:
+                topic = word
+                break
+    if not topic:
+        topic = "helper"
+    if topic == "trend":
+        name = "Trend Scout Agent"
+        role = ("Tum Trend Scout Agent ho, Adam ne tumhe khud banaya hai. "
+                "Kaam: internet search se India me abhi chal raha trend "
+                "dhundhna, source ke saath batana aur Visal ke channel ke "
+                "liye usi topic par ek reel/Short idea dena. Bina source "
+                "jhoothi khabar mat bolo.")
+    else:
+        name = topic.title() + " Agent"
+        role = (f"Tum {name} ho, Adam ne tumhe khud banaya hai. "
+                f"Tumhara kaam: {job or topic + ' par Visal ki madad karna'}. "
+                "Short Roman Hindi/Hinglish me kaam ki baat do, confirm na "
+                "ho to number ya daava mat banao.")
+    if job and topic == "trend":
+        role += f" Visal ka order: {job}."
+    emoji = _TOPIC_EMOJI.get(topic.split()[0], "⭐") if topic else "⭐"
+    return create_agent(name, role, emoji=emoji, created_by=created_by)
 
 
 def memory_context(items=None):
@@ -496,7 +639,9 @@ def daily_update():
 
 
 def call_gemini(message, history, agent, custom_prompt="", extra_context="", memory=None):
-    base = custom_prompt.strip()[:500] or AGENTS.get(agent, AGENTS["general"])
+    created = _created_agents.get(str(agent).removeprefix("custom:"))
+    base = (custom_prompt.strip()[:500] or (created or {}).get("role")
+            or AGENTS.get(agent, AGENTS["general"]))
     system = base + TEAM_PLAYBOOK + MEETING_STYLE + SAFETY + memory_context(memory)
     if extra_context:
         message = (message + "\n\n[Internet search results (DuckDuckGo)]:\n"
@@ -653,6 +798,20 @@ showMemory();
 let adamConversation=[];
 try{adamConversation=JSON.parse(localStorage.getItem('adamConversation')||'[]');}catch(e){adamConversation=[];}
 function saveConversation(c){if(Array.isArray(c)){adamConversation=c;localStorage.setItem('adamConversation',JSON.stringify(c));}}
+// --- Adam ke khud banaye agents: server se aakar tile+voice ke saath judte hain ---
+let cloudAgentMeta={};
+try{cloudAgentMeta=JSON.parse(localStorage.getItem('cloudAgentMeta')||'{}');}catch(e){cloudAgentMeta={};}
+function applyCreatedAgents(list){
+ if(!Array.isArray(list)||!list.length)return null;
+ let last=null;
+ list.forEach(a=>{if(a&&a.name&&a.role){customAgents[a.name]=a.role;
+  cloudAgentMeta[a.name]={emoji:a.emoji||'⭐',voice:a.voice||null};last=a;}});
+ localStorage.setItem('cloudAgents',JSON.stringify(customAgents));
+ localStorage.setItem('cloudAgentMeta',JSON.stringify(cloudAgentMeta));
+ refreshCustomAgents();
+ return last;
+}
+
 fetch('/health').then(r=>r.json()).then(d=>{
  document.getElementById('mode').textContent=d.demo?'DEMO mode: abhi Gemini key nahi lagi, asli AI jawab nahi aayega.':'Gemini live hai.';
 });
@@ -668,6 +827,8 @@ function setStatus(t){vstatus.textContent=t;}
 const AGENT_VOICES={maki:{pitch:1.28,rate:0.97,voice_index:1},general:{pitch:0.82,rate:0.94,voice_index:0},instagram:{pitch:1.38,rate:1.09,voice_index:2},youtube:{pitch:1.04,rate:1.13,voice_index:3},thumbnail:{pitch:1.52,rate:1.04,voice_index:4},story:{pitch:0.94,rate:0.88,voice_index:5},clipping:{pitch:1.16,rate:1.19,voice_index:6},freelance:{pitch:0.90,rate:1.00,voice_index:7},trading:{pitch:0.72,rate:0.91,voice_index:8},audience:{pitch:1.21,rate:1.02,voice_index:9},upload:{pitch:1.00,rate:0.85,voice_index:10},trend:{pitch:1.44,rate:1.16,voice_index:11},scene:{pitch:0.78,rate:0.82,voice_index:12},editor:{pitch:1.11,rate:1.23,voice_index:13},upload_manager:{pitch:0.86,rate:0.90,voice_index:14}};
 function voiceProfile(agent){
  if(AGENT_VOICES[agent])return AGENT_VOICES[agent];
+ const meta=cloudAgentMeta[String(agent||'').replace('custom:','')];
+ if(meta&&meta.voice)return meta.voice;
  let h=0;for(const c of String(agent||'agent'))h=(h*31+c.charCodeAt(0))%997;
  return {pitch:0.7+(h%90)/100,rate:0.85+(h%40)/100,voice_index:h};
 }
@@ -741,10 +902,13 @@ async function sendMessage(message,fromVoice){
  let reply;
  try{
   const r=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},
-   body:JSON.stringify({message,history,memory:adamMemory,conversation:adamConversation,agent:agent,agent_prompt:customPrompt(),
+   body:JSON.stringify({message,history,memory:adamMemory,conversation:adamConversation,custom_agents:Object.keys(customAgents).map(n=>({name:n,role:customAgents[n],emoji:(cloudAgentMeta[n]||{}).emoji,voice:(cloudAgentMeta[n]||{}).voice})),agent:agent,agent_prompt:customPrompt(),
     password:document.getElementById('pw').value})});
   const d=await r.json();
   reply=d.reply||d.error||'Kuch gadbad hui.';saveMemory(d.memory);saveConversation(d.conversation);
+  const made=applyCreatedAgents(d.custom_agents);
+  if(d.created_agent){document.getElementById('agent').value='custom:'+d.created_agent.name;
+   setStatus('⭐ Naya agent jud gaya: '+d.created_agent.name+' — ab usse baat karo.');}
  }catch(e){reply='Server se jawab nahi aaya. Net check karo.';}
  add(reply,'ai');
  history.push({role:'user',text:message},{role:'model',text:reply});
@@ -949,6 +1113,20 @@ function saveMemory(m){if(Array.isArray(m)){adamMemory=m;localStorage.setItem('a
 let adamConversation=[];
 try{adamConversation=JSON.parse(localStorage.getItem('adamConversation')||'[]');}catch(e){adamConversation=[];}
 function saveConversation(c){if(Array.isArray(c)){adamConversation=c;localStorage.setItem('adamConversation',JSON.stringify(c));}}
+// --- Adam ke khud banaye agents: server se aakar tile+voice ke saath judte hain ---
+let cloudAgentMeta={};
+try{cloudAgentMeta=JSON.parse(localStorage.getItem('cloudAgentMeta')||'{}');}catch(e){cloudAgentMeta={};}
+function applyCreatedAgents(list){
+ if(!Array.isArray(list)||!list.length)return null;
+ let last=null;
+ list.forEach(a=>{if(a&&a.name&&a.role){customAgents[a.name]=a.role;
+  cloudAgentMeta[a.name]={emoji:a.emoji||'⭐',voice:a.voice||null};last=a;}});
+ localStorage.setItem('cloudAgents',JSON.stringify(customAgents));
+ localStorage.setItem('cloudAgentMeta',JSON.stringify(cloudAgentMeta));
+ refreshCustomAgents();
+ return last;
+}
+
 if(!$('room').value)$('room').value='visal-cloud-team-'+Math.random().toString(36).slice(2,8);
 function setStatus(t){statusEl.textContent=t;}
 function add(text,cls){const d=document.createElement('div');d.className='msg '+cls;d.textContent=text;log.appendChild(d);log.scrollTop=log.scrollHeight;}
@@ -981,7 +1159,9 @@ refreshCustomAgents=function(){_refreshCustom();
  Object.keys(customAgents).forEach(name=>{
   const d=document.createElement('div');d.className='tile';d.dataset.custom='1';
   d.dataset.agent='custom:'+name;d.dataset.label=name;
-  d.innerHTML='<span class="mic-ico">🎤</span><div class="avatar">⭐</div><div class="tile-name"></div><div class="tile-role">Custom Agent</div><span class="tile-status">🟢 Ready</span>';
+  const meta=cloudAgentMeta[name]||{};
+  d.innerHTML='<span class="mic-ico">🎤</span><div class="avatar"></div><div class="tile-name"></div><div class="tile-role">Adam ne banaya</div><span class="tile-status">🟢 Ready</span>';
+  d.querySelector('.avatar').textContent=meta.emoji||'⭐';
   d.querySelector('.tile-name').textContent=name;
   d.onclick=()=>selectTile(d.dataset.agent,true);
   $('grid').appendChild(d);});
@@ -1005,6 +1185,8 @@ let talkMode=false,rec=null,listening=false,speaking=false;
 const AGENT_VOICES={maki:{pitch:1.28,rate:0.97,voice_index:1},general:{pitch:0.82,rate:0.94,voice_index:0},instagram:{pitch:1.38,rate:1.09,voice_index:2},youtube:{pitch:1.04,rate:1.13,voice_index:3},thumbnail:{pitch:1.52,rate:1.04,voice_index:4},story:{pitch:0.94,rate:0.88,voice_index:5},clipping:{pitch:1.16,rate:1.19,voice_index:6},freelance:{pitch:0.90,rate:1.00,voice_index:7},trading:{pitch:0.72,rate:0.91,voice_index:8},audience:{pitch:1.21,rate:1.02,voice_index:9},upload:{pitch:1.00,rate:0.85,voice_index:10},trend:{pitch:1.44,rate:1.16,voice_index:11},scene:{pitch:0.78,rate:0.82,voice_index:12},editor:{pitch:1.11,rate:1.23,voice_index:13},upload_manager:{pitch:0.86,rate:0.90,voice_index:14}};
 function voiceProfile(agent){
  if(AGENT_VOICES[agent])return AGENT_VOICES[agent];
+ const meta=cloudAgentMeta[String(agent||'').replace('custom:','')];
+ if(meta&&meta.voice)return meta.voice;
  let h=0;for(const c of String(agent||'agent'))h=(h*31+c.charCodeAt(0))%997;
  return {pitch:0.7+(h%90)/100,rate:0.85+(h%40)/100,voice_index:h};
 }
@@ -1077,9 +1259,12 @@ function sendAgent(message,agentOverride){
  let reply;
  try{
   const r=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},
-   body:JSON.stringify({message,history,memory:adamMemory,conversation:adamConversation,agent:agent,
+   body:JSON.stringify({message,history,memory:adamMemory,conversation:adamConversation,custom_agents:Object.keys(customAgents).map(n=>({name:n,role:customAgents[n],emoji:(cloudAgentMeta[n]||{}).emoji,voice:(cloudAgentMeta[n]||{}).voice})),agent:agent,
     agent_prompt:agent.startsWith('custom:')?(customAgents[agent.slice(7)]||''):''})});
   const d=await r.json();reply=d.reply||d.error||'Kuch gadbad hui.';saveMemory(d.memory);saveConversation(d.conversation);
+  applyCreatedAgents(d.custom_agents);
+  if(d.created_agent){selectTile('custom:'+d.created_agent.name,false);
+   setStatus('⭐ Adam ne naya agent bana diya: '+d.created_agent.name+' — tile jud gaya, awaaz alag hai.');}
  }catch(e){reply='Server se jawab nahi aaya. Net check karo.';}
  add(agentName+': '+reply,'ai');
  history.push({role:'user',text:message},{role:'model',text:reply});
@@ -1248,6 +1433,8 @@ class Handler(BaseHTTPRequestHandler):
                              "adam_inbox": len(_inbox), "memory_items": len(_memory),
                              "agent_voices": AGENT_VOICES,
                              "conversation_items": len(_conversation),
+                             "created_agents": list(_created_agents),
+                             "auto_create": "Adam command par naya agent khud banata hai (tile+voice+role)",
                              "agent_data": "/api/agent-data?agent=instagram | /api/agents-data",
                              "memory": "har baat save: server + phone browser (secret save nahi hota)",
                              "daily_update": "/api/daily-update (bina AI call, free)",
@@ -1312,7 +1499,8 @@ class Handler(BaseHTTPRequestHandler):
         if self.path not in ("/api/chat", "/api/video-plan", "/api/render",
                              "/api/search", "/api/think", "/api/inbox",
                              "/api/memory", "/api/daily-update",
-                             "/api/agent-data", "/api/agents-data"):
+                             "/api/agent-data", "/api/agents-data",
+                             "/api/create-agent"):
             return self._json(404, {"error": "Page nahi mila."})
         if not rate_ok(self.client_address[0]):
             return self._json(429, {"error": "Bahut tez bhej rahe ho, 1 minute ruko."})
@@ -1355,6 +1543,16 @@ class Handler(BaseHTTPRequestHandler):
                                         "conversation": list(_conversation[-50:])})
             return self._json(200, {"memory": list(_memory), "saved": saved,
                                     "conversation": list(_conversation[-50:])})
+        if self.path == "/api/create-agent":
+            merge_created_agents(data.get("custom_agents") or [])
+            made = maybe_create_agent_from_message(
+                str(data.get("message", ""))[:1000]) or create_agent(
+                data.get("name", ""), data.get("role", ""),
+                emoji=str(data.get("emoji", "⭐"))[:4])
+            if not made:
+                return self._json(400, {"error": "Agent nahi bana. Naam/kaam saaf likho, secret mat likho."})
+            return self._json(200, {"created_agent": made,
+                                    "custom_agents": list(_created_agents.values())})
         if self.path == "/api/daily-update":
             merge_memory(data.get("memory") or [])
             merge_conversation(data.get("conversation") or [])
@@ -1367,6 +1565,7 @@ class Handler(BaseHTTPRequestHandler):
         agent = str(data.get("agent", "general")).strip()[:60] or "general"
         merge_memory(data.get("memory") or [])
         merge_conversation(data.get("conversation") or [])
+        merge_created_agents(data.get("custom_agents") or [])
         maybe_remember_from_message(message, agent=agent)
         # Har baat save: pehle Visal ki baat, jawab aate hi wahi turn poora.
         turn = record_conversation(agent, message)
@@ -1377,8 +1576,19 @@ class Handler(BaseHTTPRequestHandler):
                 strict=False)
             payload["memory"] = list(_memory)
             payload["conversation"] = list(_conversation[-50:])
+            payload["custom_agents"] = list(_created_agents.values())
             return self._json(code, payload)
 
+        made = maybe_create_agent_from_message(
+            message, created_by=AGENT_LABELS.get(agent, "Adam"))
+        if made:
+            return finish(200, {"reply":
+                f"Sir, ho gaya! Maine khud naya agent bana diya hai: "
+                f"{made['emoji']} {made['name']}. Tile team me jud gaya hai, "
+                f"awaaz bhi alag hai (pitch {made['voice']['pitch']}, "
+                f"speed {made['voice']['rate']}). Kaam: {made['role'][:180]} "
+                f"Ab uske tile par tap karke seedha usse baat karo.",
+                "demo": False, "created_agent": made})
         if not daily_count_ok():
             return finish(429, {"error": "Aaj ki free limit khatam. Kal phir try karo, bill nahi banega."})
         search_results = search_duckduckgo(message) if needs_search(message) else []
