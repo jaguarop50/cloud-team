@@ -5,12 +5,16 @@ Zero dependencies: sirf Python standard library.
 - GEMINI_API_KEY na ho to DEMO mode me chalta hai (asli AI jawab nahi aata).
 - API key sirf server ke environment variable me rakho, code/chat me kabhi nahi.
 """
+import html as html_lib
 import json
 import os
+import re
 import shutil
 import tempfile
+import threading
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 from collections import defaultdict, deque
 from datetime import date
@@ -27,7 +31,7 @@ MAX_MESSAGE_CHARS = 4000
 MAX_HISTORY = 12
 
 AGENTS = {
-    "general": "Tum Visal ke cloud AI dost ho. Short, simple Roman Hindi/Hinglish me jawab do.",
+    "general": "Tum Adam ho, Visal ke cloud AI dost. Short, simple Roman Hindi/Hinglish me jawab do.",
     "story": "Tum Story Agent ho. Kahani Fitness ke liye middle-class ladke ki dard bhari anime story Shorts me madad karo, scene narration se match kare.",
     "clipping": "Tum Clipping Agent ho. Clipping campaigns ke rules, hook aur caption me madad karo. Rules todne ki salah mat do.",
     "freelance": "Tum Freelance Agent ho. Fiverr/Truelancer/Freelancer proposals aur gig sudharne me madad karo. Data entry ko hamesha expert level likho, basic kabhi nahi.",
@@ -67,9 +71,155 @@ def rate_ok(ip):
     return True
 
 
-def call_gemini(message, history, agent, custom_prompt=""):
+def _clean_text(fragment):
+    text = re.sub(r"<[^>]+>", " ", fragment or "")
+    return re.sub(r"\s+", " ", html_lib.unescape(text)).strip()
+
+
+def search_duckduckgo(query, max_results=5):
+    """Free internet search (DuckDuckGo, bina API key). [{title,snippet,url}]"""
+    query = str(query).strip()[:200]
+    if not query:
+        return []
+    url = "https://html.duckduckgo.com/html/?q=" + urllib.parse.quote(query)
+    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+    try:
+        with urllib.request.urlopen(req, timeout=20) as resp:
+            page = resp.read().decode("utf-8", "ignore")
+    except Exception:
+        page = ""
+    anchors = re.findall(
+        r'class="result__a"[^>]*href="([^"]+)"[^>]*>(.*?)</a>', page, re.S)
+    snippets = re.findall(
+        r'class="result__snippet"[^>]*>(.*?)</a>', page, re.S)
+    results = []
+    for i, (href, title) in enumerate(anchors[:max_results]):
+        href = html_lib.unescape(href)
+        if "uddg=" in href:
+            href = urllib.parse.unquote(href.split("uddg=", 1)[1].split("&")[0])
+        if href.startswith("//"):
+            href = "https:" + href
+        title = _clean_text(title)
+        if not title or "duckduckgo.com" in href:
+            continue
+        results.append({"title": title,
+                        "snippet": _clean_text(snippets[i]) if i < len(snippets) else "",
+                        "url": href})
+    if results:
+        return results
+    # Fallback: DuckDuckGo Instant Answer API (free, bina key)
+    try:
+        api = ("https://api.duckduckgo.com/?format=json&no_html=1&q="
+               + urllib.parse.quote(query))
+        req = urllib.request.Request(api, headers={"User-Agent": "Mozilla/5.0"})
+        with urllib.request.urlopen(req, timeout=20) as resp:
+            data = json.loads(resp.read().decode())
+        if data.get("AbstractText"):
+            results.append({"title": data.get("Heading") or query,
+                            "snippet": data["AbstractText"],
+                            "url": data.get("AbstractURL", "")})
+        for topic in data.get("RelatedTopics", [])[:max_results]:
+            if topic.get("Text"):
+                results.append({"title": topic["Text"][:90],
+                                "snippet": topic["Text"],
+                                "url": topic.get("FirstURL", "")})
+    except Exception:
+        pass
+    if results:
+        return results[:max_results]
+    # Doosra free fallback: Bing RSS (bina key). DDG kabhi bot-check deta hai.
+    try:
+        rss = ("https://www.bing.com/search?format=rss&q="
+               + urllib.parse.quote(query))
+        req = urllib.request.Request(rss, headers={"User-Agent": "Mozilla/5.0"})
+        with urllib.request.urlopen(req, timeout=20) as resp:
+            feed = resp.read().decode("utf-8", "ignore")
+        for item in re.findall(r"<item>(.*?)</item>", feed, re.S)[:max_results]:
+            def tag(name):
+                m = re.search(rf"<{name}>(?:<!\[CDATA\[)?(.*?)(?:\]\]>)?</{name}>",
+                              item, re.S)
+                return _clean_text(m.group(1)) if m else ""
+            if tag("title") and tag("link"):
+                results.append({"title": tag("title"),
+                                "snippet": tag("description"),
+                                "url": tag("link")})
+    except Exception:
+        pass
+    return results[:max_results]
+
+
+SEARCH_TRIGGERS = ("search karo", "search kar", "internet par", "internet pe",
+                   "latest", "aaj ki khabar", "news", "trending", "trend kya",
+                   "abhi kya chal", "current price", "aaj ka rate")
+
+
+def needs_search(message):
+    low = message.lower()
+    return any(t in low for t in SEARCH_TRIGGERS)
+
+
+def format_search(results):
+    lines = []
+    for i, r in enumerate(results, 1):
+        lines.append(f"{i}. {r['title']} — {r['snippet']} ({r['url']})")
+    return "\n".join(lines)
+
+
+# --- Adam half-autonomous: khud sochkar sujhav inbox me rakhta hai.
+# Khud upload/post/paisa kharch/login NAHI karta; woh sab approval ke baad.
+ADAM_TOPICS = ["YouTube Shorts trending India aaj",
+               "Instagram Reels trending India fitness",
+               "GTA 6 CarryMinati latest live stream",
+               "viral Shorts hook ideas Hindi"]
+_inbox = []
+ADAM_THINK_MINUTES = int(os.environ.get("ADAM_THINK_MINUTES", "180"))
+
+
+def adam_think(topic=None):
+    topic = topic or ADAM_TOPICS[len(_inbox) % len(ADAM_TOPICS)]
+    results = search_duckduckgo(topic, 5)
+    if GEMINI_API_KEY and daily_count_ok():
+        _state["count"] += 1
+        prompt = (f"Tum Adam ho, Visal ke cloud agent. Topic: {topic}. "
+                  "Internet search results:\n" + format_search(results) +
+                  "\nVisal ke liye ek chhota, kaam ka sujhav do (2-3 line, "
+                  "Roman Hindi). Source ka naam bhi likho. Koi upload/post "
+                  "khud mat karo, sirf sujhav do.")
+        try:
+            suggestion = call_gemini(prompt, [], "trend")
+        except Exception:
+            suggestion = ""
+    else:
+        suggestion = ""
+    if not suggestion:
+        suggestion = ("Search me mila: " + (results[0]["title"] if results
+                      else "kuch khaas nahi mila") +
+                      ". Visal, ispar video banau kya? Approval do to aage badhu.")
+    item = {"time": time.strftime("%Y-%m-%d %H:%M"), "topic": topic,
+            "suggestion": suggestion, "sources": results,
+            "status": "approval pending — koi upload/post nahi hua"}
+    _inbox.append(item)
+    del _inbox[:-20]
+    return item
+
+
+def _adam_loop():
+    while True:
+        time.sleep(max(ADAM_THINK_MINUTES, 15) * 60)
+        try:
+            adam_think()
+        except Exception:
+            pass
+
+
+def call_gemini(message, history, agent, custom_prompt="", extra_context=""):
     base = custom_prompt.strip()[:500] or AGENTS.get(agent, AGENTS["general"])
     system = base + " Short, simple Roman Hindi/Hinglish me jawab do." + SAFETY
+    if extra_context:
+        message = (message + "\n\n[Internet search results (DuckDuckGo)]:\n"
+                   + extra_context +
+                   "\nInhi results par based jawab do aur source link do. "
+                   "Agar jawab results me nahi hai to saaf bolo, jhoothi khabar mat banao.")
     contents = []
     for turn in history[-MAX_HISTORY:]:
         role = "model" if turn.get("role") == "model" else "user"
@@ -125,7 +275,7 @@ small{color:#aaa}
 <p><a href="/room" style="color:#f5b301;font-weight:700">👥 Group Voice Room kholo (dost + Maki/agents)</a></p>
 <div style="background:#1c1c1c;border-radius:12px;padding:12px;margin:10px 0">
 <b>👑 Maki</b> <small>(main boss)</small><br>
-&nbsp;&nbsp;↳ <b>☁️ Cloud Agent</b> <small>(Maki ke neeche, ye website)</small><br>
+&nbsp;&nbsp;↳ <b>☁️ Adam (Cloud Agent)</b> <small>(Maki ke neeche, ye website)</small><br>
 &nbsp;&nbsp;&nbsp;&nbsp;↳ <b>👥 Team:</b> <span id="teamlist">Story, Clipping, Freelance, Trading, Audience, Upload, Trend, Scene, Editing, Upload Manager</span>
 </div>
 <label>Agent chuno:
@@ -152,6 +302,15 @@ small{color:#aaa}
 <button id="mic">🎤 Bolo</button></div><br>
 <button id="talk">📞 Voice Talk Shuru Karo (bolna + sunna)</button>
 <p id="vstatus"><small>Voice ke liye Chrome me kholo aur mic ki permission do.</small></p>
+<hr><h3>🔎 Adam Internet Search (free)</h3>
+<input id="sq" placeholder="Kya search karna hai? (jaise YouTube Shorts trending India)" style="width:100%;box-sizing:border-box">
+<button id="sbtn">Internet Par Search Karo</button>
+<pre id="sout" style="white-space:pre-wrap;background:#1c1c1c;padding:12px;border-radius:12px"></pre>
+<h3>🧠 Adam ke Sujhav (half-autonomous)</h3>
+<p><small>Adam khud trend search karke sujhav rakhta hai. Upload/post bina tumhari approval nahi hoga.</small></p>
+<div class="row"><button id="thinkbtn">Adam, Khud Socho</button>
+<button id="inboxbtn">Sujhav Dekho</button></div>
+<pre id="tout" style="white-space:pre-wrap;background:#1c1c1c;padding:12px;border-radius:12px"></pre>
 <hr><h3>🎬 Script se Video Plan</h3>
 <input id="vtitle" placeholder="Video title (khali chhodo to hook se banega)" style="width:100%;box-sizing:border-box">
 <input id="vchannel" placeholder="Channel naam (jaise Kahani Fitness)" style="width:100%;box-sizing:border-box">
@@ -196,7 +355,7 @@ fetch('/health').then(r=>r.json()).then(d=>{
  document.getElementById('mode').textContent=d.demo?'DEMO mode: abhi Gemini key nahi lagi, asli AI jawab nahi aayega.':'Gemini live hai.';
 });
 function add(text,cls){const d=document.createElement('div');d.className='msg '+cls;d.textContent=text;chat.appendChild(d);chat.scrollTop=chat.scrollHeight;}
-add('Namaste Visal! Main tumhara cloud agent hoon. Kya kaam hai?','ai');
+add('Namaste Visal! Main Adam hoon, tumhara cloud agent. Internet search bhi kar sakta hoon. Kya kaam hai?','ai');
 // --- Voice Talk: browser speech recognition (Hindi) + TTS (Hindi) ---
 const vstatus=document.getElementById('vstatus'),micBtn=document.getElementById('mic'),
  talkBtn=document.getElementById('talk');
@@ -280,6 +439,29 @@ document.getElementById('send').onclick=()=>{
  const message=box.value.trim(); if(!message)return;
  box.value=''; sendMessage(message,false);
 };
+async function postJson(path,extra){
+ const r=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},
+  body:JSON.stringify(Object.assign({password:document.getElementById('pw').value},extra||{}))});
+ return r.json();
+}
+function showResults(out,results){
+ out.textContent=results&&results.length?results.map((r,i)=>(i+1)+'. '+r.title+'\\n'+r.snippet+'\\n'+r.url).join('\\n\\n'):'Kuch nahi mila. Doosre shabd try karo.';
+}
+document.getElementById('sbtn').onclick=async()=>{
+ const out=document.getElementById('sout');out.textContent='Search ho raha hai...';
+ const d=await postJson('/api/search',{query:document.getElementById('sq').value});
+ if(d.error)out.textContent=d.error;else showResults(out,d.results);
+};
+document.getElementById('thinkbtn').onclick=async()=>{
+ const out=document.getElementById('tout');out.textContent='Adam soch raha hai (internet search + sujhav)...';
+ const d=await postJson('/api/think',{});
+ out.textContent=d.error?d.error:('🧠 '+d.item.topic+'\\n'+d.item.suggestion+'\\n\\n'+d.item.status);
+};
+document.getElementById('inboxbtn').onclick=async()=>{
+ const out=document.getElementById('tout');out.textContent='Sujhav la raha hoon...';
+ const d=await postJson('/api/inbox',{});
+ out.textContent=d.error?d.error:(d.items.length?d.items.map(it=>'['+it.time+'] '+it.topic+'\\n'+it.suggestion).join('\\n\\n---\\n\\n'):'Abhi koi sujhav nahi hai. "Adam, Khud Socho" dabao.');
+};
 function vbody(){return {script:document.getElementById('vscript').value,
  title:document.getElementById('vtitle').value,
  channel:document.getElementById('vchannel').value,platform:'youtube',
@@ -334,7 +516,7 @@ textarea{width:100%;box-sizing:border-box;padding:11px;border-radius:10px;font-s
 <h3>🤖 Maki / Agents ko Room me Bulao</h3>
 <div style="background:#1c1c1c;border-radius:12px;padding:12px;margin:10px 0">
 <b>👑 Maki</b> <small>(main boss)</small><br>
-&nbsp;&nbsp;↳ <b>☁️ Cloud Agent</b> <small>(Maki ke neeche, ye website)</small><br>
+&nbsp;&nbsp;↳ <b>☁️ Adam (Cloud Agent)</b> <small>(Maki ke neeche, ye website)</small><br>
 &nbsp;&nbsp;&nbsp;&nbsp;↳ <b>👥 Team:</b> <span id="teamlist">Story, Clipping, Freelance, Trading, Audience, Upload, Trend, Scene, Editing, Upload Manager</span>
 </div>
 
@@ -488,6 +670,9 @@ class Handler(BaseHTTPRequestHandler):
                              "model": GEMINI_MODEL, "agents": sorted(AGENTS),
                              "ffmpeg": bool(shutil.which("ffmpeg")),
                              "voice": "browser-hi-IN", "group_room": "/room",
+                             "search": "duckduckgo+bing-free",
+                             "autonomous": "half (sujhav only, approval bina upload nahi)",
+                             "adam_inbox": len(_inbox),
                              "used_today": _state["count"], "daily_cap": DAILY_CAP})
         elif self.path in ("/room", "/room.html"):
             body = ROOM_PAGE.encode()
@@ -539,7 +724,8 @@ class Handler(BaseHTTPRequestHandler):
         return json.loads(self.rfile.read(length) or b"{}")
 
     def do_POST(self):
-        if self.path not in ("/api/chat", "/api/video-plan", "/api/render"):
+        if self.path not in ("/api/chat", "/api/video-plan", "/api/render",
+                             "/api/search", "/api/think", "/api/inbox"):
             return self._json(404, {"error": "Page nahi mila."})
         if not rate_ok(self.client_address[0]):
             return self._json(429, {"error": "Bahut tez bhej rahe ho, 1 minute ruko."})
@@ -551,6 +737,17 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(401, {"error": "App password galat hai."})
         if self.path in ("/api/video-plan", "/api/render"):
             return self._video(data, render=self.path == "/api/render")
+        if self.path == "/api/search":
+            query = str(data.get("query", "")).strip()
+            if not query:
+                return self._json(400, {"error": "Pehle search wala sawal likho."})
+            return self._json(200, {"query": query,
+                                    "results": search_duckduckgo(query)})
+        if self.path == "/api/think":
+            topic = str(data.get("topic", "")).strip()[:200] or None
+            return self._json(200, {"item": adam_think(topic)})
+        if self.path == "/api/inbox":
+            return self._json(200, {"items": list(reversed(_inbox))})
         message = str(data.get("message", "")).strip()
         if not message:
             return self._json(400, {"error": "Pehle kuch likho."})
@@ -558,8 +755,13 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(400, {"error": "Message bahut lamba hai."})
         if not daily_count_ok():
             return self._json(429, {"error": "Aaj ki free limit khatam. Kal phir try karo, bill nahi banega."})
+        search_results = search_duckduckgo(message) if needs_search(message) else []
         _state["count"] += 1
         if not GEMINI_API_KEY:
+            if search_results:
+                return self._json(200, {"reply": "Internet search mila:\n"
+                                        + format_search(search_results),
+                                        "demo": True, "sources": search_results})
             return self._json(200, {"reply":
                 "DEMO mode: tumne likha — " + message +
                 "\n\nAbhi Gemini API key nahi lagi hai, isliye asli AI jawab nahi aaya. "
@@ -568,19 +770,22 @@ class Handler(BaseHTTPRequestHandler):
         try:
             reply = call_gemini(message, data.get("history") or [],
                                 str(data.get("agent", "general")),
-                                str(data.get("agent_prompt", ""))[:500])
+                                str(data.get("agent_prompt", ""))[:500],
+                                extra_context=format_search(search_results))
         except urllib.error.HTTPError as e:
             return self._json(502, {"error": f"Gemini ne mana kiya (code {e.code}). Key ya free limit check karo."})
         except Exception:
             return self._json(502, {"error": "Gemini se jawab nahi aaya. Thodi der baad try karo."})
         self._json(200, {"reply": reply or "Jawab khaali aaya, dobara try karo.",
-                         "demo": False})
+                         "demo": False, "sources": search_results})
 
     def log_message(self, *args):
         pass
 
 
 if __name__ == "__main__":
+    if os.environ.get("ADAM_AUTONOMOUS", "1") == "1":
+        threading.Thread(target=_adam_loop, daemon=True).start()
     print(f"Cloud AI chal raha hai port {PORT} par "
           f"({'DEMO' if not GEMINI_API_KEY else 'Gemini live'} mode)")
     ThreadingHTTPServer(("0.0.0.0", PORT), Handler).serve_forever()
