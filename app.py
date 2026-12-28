@@ -657,6 +657,7 @@ def maki_queue_data():
     pending = [i for i in _maki_queue if i["status"] == "pending"]
     return {"queue": list(_maki_queue), "pending": pending,
             "pending_count": len(pending),
+            "custom_agents": list(_created_agents.values()),
             "conversation": list(_conversation[-30:]),
             "memory": list(_memory),
             "context": conversation_context(limit=20,
@@ -2843,10 +2844,10 @@ function askMaki(message){
   let reply='Visal, tumhara sawaal asli Maki ko bhej diya hai. Main room me live voice me nahi hoon, thodi der lagegi — jawab aate hi yahi meri awaaz me sunai dega.';
   try{
    const r=await fetch('/api/maki-queue',{method:'POST',headers:{'Content-Type':'application/json'},
-    body:JSON.stringify({question:message,queue:makiQueue,conversation:adamConversation,memory:adamMemory})});
+    body:JSON.stringify({question:message,queue:makiQueue,conversation:adamConversation,memory:adamMemory,custom_agents:Object.keys(customAgents).map(n=>({name:n,role:customAgents[n],emoji:(cloudAgentMeta[n]||{}).emoji,voice:(cloudAgentMeta[n]||{}).voice}))})});
    const d=await r.json();
    if(d.error)reply=d.error;
-   saveMakiQueue(d.queue);saveConversation(d.conversation);saveMemory(d.memory);
+   saveMakiQueue(d.queue);saveConversation(d.conversation);saveMemory(d.memory);applyCreatedAgents(d.custom_agents);
   }catch(e){reply='Server tak sawaal nahi gaya. Net check karke phir bhejo.';}
   // Placeholder awaaz me NAHI bolte — baar-baar wahi line sunai deti thi aur
   // woh TTS asli jawab wale polling ko rok deta tha. Sirf log/status.
@@ -2872,9 +2873,11 @@ async function pollMaki(){
  if(makiPolling)return;makiPolling=true;
  try{
   const r=await fetch('/api/maki-queue',{method:'POST',headers:{'Content-Type':'application/json'},
-   body:JSON.stringify({queue:makiQueue,conversation:adamConversation,memory:adamMemory})});
+   body:JSON.stringify({queue:makiQueue,conversation:adamConversation,memory:adamMemory,custom_agents:Object.keys(customAgents).map(n=>({name:n,role:customAgents[n],emoji:(cloudAgentMeta[n]||{}).emoji,voice:(cloudAgentMeta[n]||{}).voice}))})});
   const d=await r.json();
   saveMakiQueue(d.queue);saveConversation(d.conversation);saveMemory(d.memory);
+  // Bahar se (Maki API se) bana custom agent bhi bina refresh tile me aaye.
+  applyCreatedAgents(d.custom_agents);
   for(const item of (d.queue||[])){
    if(item.status==='answered'&&item.reply&&!makiSeen.includes(item.id)){
     makiSeen.push(item.id);makiSeen=makiSeen.slice(-50);
@@ -3354,6 +3357,10 @@ class Handler(BaseHTTPRequestHandler):
             merge_memory(data.get("memory") or [])
             merge_conversation(data.get("conversation") or [])
             merge_maki_queue(data.get("queue") or [])
+            # Phone ke custom agents server par bachein (restart ke baad bhi
+            # phone sync se wapas), aur jawab me server ke saare custom
+            # agents jaayein taaki bahar se bana agent tile me dikhe.
+            merge_created_agents(data.get("custom_agents") or [])
             question = str(data.get("question", "")).strip()
             queued = queue_maki_question(question) if question else None
             if question and queued is None:
