@@ -47,6 +47,36 @@ AGENTS = {
     "editor": "Tum Editing Agent ho. Vertical 9:16 edit ka plan do: pehle 2 second hook, bade captions, slow-motion payoff, beat par cut aur loop ending. Original song/awaaz kabhi hatane ko mat bolo. Render na hua ho to video ban gaya mat bolo. Output: Cut list / Caption / Sound / Loop.",
     "upload_manager": "Tum Upload Manager Agent ho. Poora din ka calendar banao: Kahani Fitness Short raat 8 baje, VICE CITY X. clip raat 9 baje, clipping aur freelance check apne time par. Har video ke title, description, naye hashtags aur approval checklist do. Bina approval upload ka daava kabhi mat karo.",
 }
+AGENT_LABELS = {
+    "general": "Adam", "maki": "Maki", "instagram": "Instagram Agent",
+    "youtube": "YouTube Agent", "thumbnail": "Thumbnail Agent",
+    "story": "Story Agent", "clipping": "Clipping Agent",
+    "freelance": "Freelance Agent", "trading": "Trading Agent",
+    "audience": "Audience Agent", "upload": "Upload Agent",
+    "trend": "Trend Agent", "scene": "Scene Agent",
+    "editor": "Editor Agent", "upload_manager": "Upload Manager Agent",
+}
+# Har agent ki apni awaaz: pitch (awaaz patli/bhaari) + rate (speed) dono alag,
+# taaki tile badalte hi awaaz se pata chale kaun bol raha hai. Browser me ek hi
+# Hindi voice ho tab bhi pitch/speed se farak sunega; zyada voices hon to page
+# agent ke hisaab se alag system voice bhi chun leta hai (voice_index).
+AGENT_VOICES = {
+    "maki":           {"pitch": 1.28, "rate": 0.97, "voice_index": 1},
+    "general":        {"pitch": 0.82, "rate": 0.94, "voice_index": 0},
+    "instagram":      {"pitch": 1.38, "rate": 1.09, "voice_index": 2},
+    "youtube":        {"pitch": 1.04, "rate": 1.13, "voice_index": 3},
+    "thumbnail":      {"pitch": 1.52, "rate": 1.04, "voice_index": 4},
+    "story":          {"pitch": 0.94, "rate": 0.88, "voice_index": 5},
+    "clipping":       {"pitch": 1.16, "rate": 1.19, "voice_index": 6},
+    "freelance":      {"pitch": 0.90, "rate": 1.00, "voice_index": 7},
+    "trading":        {"pitch": 0.72, "rate": 0.91, "voice_index": 8},
+    "audience":       {"pitch": 1.21, "rate": 1.02, "voice_index": 9},
+    "upload":         {"pitch": 1.00, "rate": 0.85, "voice_index": 10},
+    "trend":          {"pitch": 1.44, "rate": 1.16, "voice_index": 11},
+    "scene":          {"pitch": 0.78, "rate": 0.82, "voice_index": 12},
+    "editor":         {"pitch": 1.11, "rate": 1.23, "voice_index": 13},
+    "upload_manager": {"pitch": 0.86, "rate": 0.90, "voice_index": 14},
+}
 MEETING_STYLE = (
     " Tum Visal ki team meeting me baithe ho, jaise Zoom par sab update de rahe hon. "
     "Natural boli-chaal wali Hindi/Hinglish me bolo, kitab wali bhasha nahi. "
@@ -262,8 +292,9 @@ def sanitize_memory(items):
             text = str(raw.get("text", "")).strip()
             kind = str(raw.get("kind", "note")).strip()[:20] or "note"
             when = str(raw.get("time", "")).strip()[:32]
+            agent = str(raw.get("agent", "")).strip()[:60]
         else:
-            text, kind, when = str(raw).strip(), "note", ""
+            text, kind, when, agent = str(raw).strip(), "note", "", ""
         text = re.sub(r"\s+", " ", text)[:MAX_MEMORY_CHARS]
         if not text or _SECRET_RE.search(text):
             continue
@@ -271,14 +302,14 @@ def sanitize_memory(items):
         if key in seen:
             continue
         seen.add(key)
-        clean.append({"text": text, "kind": kind,
+        clean.append({"text": text, "kind": kind, "agent": agent,
                       "time": when or _ist_now().strftime("%Y-%m-%d %H:%M IST")})
     return clean[-MAX_MEMORY_ITEMS:]
 
 
-def remember(text, kind="note"):
+def remember(text, kind="note", agent=""):
     """Ek baat memory me jodo. Secret ho to save nahi hoga (None milega)."""
-    item = sanitize_memory([{"text": text, "kind": kind}])
+    item = sanitize_memory([{"text": text, "kind": kind, "agent": agent}])
     if not item:
         return None
     if item[0]["text"].lower() not in {m["text"].lower() for m in _memory}:
@@ -294,22 +325,138 @@ def merge_memory(items):
     return list(_memory)
 
 
-def maybe_remember_from_message(message):
+def maybe_remember_from_message(message, agent=""):
     """'Yaad rakho...' jaisi baat khud memory me chali jaye, bina extra AI call."""
     low = message.lower()
     if any(t in low for t in _MEMORY_TRIGGERS):
         kind = "task" if any(t in low for t in ("task:", "kaam:", "kal karna", "aaj karna")) else "note"
-        return remember(message, kind)
+        return remember(message, kind, agent=agent)
     return None
+
+
+# --- Har baat ki memory: room/chat ki har turn save hoti hai, taaki Maki
+# baad me Adam se poochh sake ki Visal ne kis agent se kya baat ki thi.
+# Server copy + phone browser (localStorage) copy; secret wali baat save nahi.
+MAX_CONVERSATION_ITEMS = 200
+MAX_CONVERSATION_CHARS = 600
+_conversation = []
+
+
+_SECRET_VALUE_RE = re.compile(
+    r"((password|passwd|api[_ -]?key|secret|token)\s*[:=]\s*\S+|"
+    r"(otp|pin|cvv|aadhaar|aadhar)\D{0,12}\d{4,}|"
+    r"\b[A-Za-z0-9_\-]{32,}\b)", re.I)
+
+
+def _clean_turn_text(text, strict=True):
+    text = re.sub(r"\s+", " ", str(text or "")).strip()
+    # User ki baat strict: secret ka naam aate hi save nahi. Agent ke jawab me
+    # sirf asli secret value (jaise "api key: abc123") roka jata hai, warna
+    # "password mat bolna" jaisi salah bhi gayab ho jayegi.
+    if (_SECRET_RE if strict else _SECRET_VALUE_RE).search(text):
+        return "[secret wali baat — save nahi hui]"
+    return text[:MAX_CONVERSATION_CHARS]
+
+
+def sanitize_conversation(items):
+    clean, seen = [], set()
+    for raw in (items or [])[-MAX_CONVERSATION_ITEMS:]:
+        if not isinstance(raw, dict):
+            continue
+        agent = str(raw.get("agent", "general")).strip()[:60] or "general"
+        user = _clean_turn_text(raw.get("user", ""))
+        reply = _clean_turn_text(raw.get("reply", ""), strict=False)
+        when = str(raw.get("time", "")).strip()[:32] or \
+            _ist_now().strftime("%Y-%m-%d %H:%M:%S IST")
+        if not user and not reply:
+            continue
+        key = (when, agent, user.lower(), reply.lower())
+        if key in seen:
+            continue
+        seen.add(key)
+        clean.append({"time": when, "agent": agent,
+                      "agent_label": AGENT_LABELS.get(
+                          agent, agent.removeprefix("custom:") or "Agent"),
+                      "user": user, "reply": reply})
+    return clean[-MAX_CONVERSATION_ITEMS:]
+
+
+def merge_conversation(items):
+    """Phone se aayi conversation ko server copy se jodo (restart ke baad bhi)."""
+    global _conversation
+    _conversation = sanitize_conversation(_conversation +
+                                          sanitize_conversation(items))
+    return list(_conversation)
+
+
+def record_conversation(agent, user, reply=""):
+    """Ek turn save karo. Reply baad me aaye to wahi item update ho jata hai."""
+    item = sanitize_conversation([{"agent": agent, "user": user,
+                                   "reply": reply}])[0]
+    _conversation.append(item)
+    del _conversation[:-MAX_CONVERSATION_ITEMS]
+    return item
+
+
+def conversation_context(limit=12):
+    """Adam ko pichli baatein yaad rahein, isliye prompt me recent turns jate hain."""
+    if not _conversation:
+        return ""
+    lines = []
+    for turn in [t for t in _conversation if t["reply"]][-limit:]:
+        lines.append(f"- [{turn['time']}] Visal ne {turn['agent_label']} se "
+                     f"kaha: {turn['user']}")
+        lines.append(f"  {turn['agent_label']} ka jawab: {turn['reply']}")
+    return (" Room/chat me hui pichli baatein (Maki poochhe to yahi batao, "
+            "isse aage kahani mat banao):\n" + "\n".join(lines))
+
+
+def agent_data(agent):
+    """Ek agent ka poora data: voice, uski memory aur usse hui har baat."""
+    agent = str(agent or "general").strip()[:60] or "general"
+    return {
+        "agent": agent,
+        "label": AGENT_LABELS.get(agent, agent.removeprefix("custom:") or "Agent"),
+        "voice": AGENT_VOICES.get(agent),
+        "memory": [m for m in _memory if m.get("agent") == agent],
+        "shared_memory": [m for m in _memory if not m.get("agent")],
+        "conversation": [t for t in _conversation if t["agent"] == agent],
+    }
+
+
+def all_agents_data():
+    """Maki ke liye saare agents ka data ek saath."""
+    agents = {}
+    for name in AGENTS:
+        data = agent_data(name)
+        data["conversation_count"] = len(data["conversation"])
+        data["memory_count"] = len(data["memory"])
+        agents[name] = data
+    custom = sorted({t["agent"] for t in _conversation
+                     if t["agent"] not in AGENTS})
+    for name in custom:
+        data = agent_data(name)
+        data["conversation_count"] = len(data["conversation"])
+        data["memory_count"] = len(data["memory"])
+        agents[name] = data
+    return {"agents": agents, "memory": list(_memory),
+            "conversation": list(_conversation),
+            "conversation_count": len(_conversation),
+            "memory_count": len(_memory)}
 
 
 def memory_context(items=None):
     mem = sanitize_memory(items) if items is not None else list(_memory)
-    if not mem:
-        return ""
-    lines = "\n".join(f"- ({m['kind']}) {m['text']}" for m in mem[-20:])
-    return (" Visal ki saved memory (isi ko sach mano, isse aage kahani mat banao):\n"
-            + lines + "\nMemory ki baat kaam aaye to use karo, bina wajah mat dohrayo.")
+    parts = []
+    if mem:
+        lines = "\n".join(f"- ({m['kind']}) {m['text']}" for m in mem[-20:])
+        parts.append(" Visal ki saved memory (isi ko sach mano, isse aage "
+                     "kahani mat banao):\n" + lines +
+                     "\nMemory ki baat kaam aaye to use karo, bina wajah mat dohrayo.")
+    convo = conversation_context()
+    if convo:
+        parts.append(convo)
+    return "".join(parts)
 
 
 def daily_update():
@@ -443,7 +590,7 @@ small{color:#aaa}
 <button id="dailybtn">Aaj Ka Update Lo</button>
 <pre id="dout" style="white-space:pre-wrap;background:#1c1c1c;padding:12px;border-radius:12px"></pre>
 <h3>🧠 Adam Memory</h3>
-<p><small>"Yaad rakho..." bolne se baat khud save hogi. Memory is phone me bhi save rehti hai. Password/OTP/secret kabhi save nahi hoga.</small></p>
+<p><small>Har baat khud save hoti hai — kis agent se kya kaha, sab memory me rehta hai, is phone me bhi. Har agent ki awaaz (pitch/speed) alag hai. Password/OTP/secret kabhi save nahi hoga.</small></p>
 <input id="memtext" placeholder="Yaad rakhne wali baat likho" style="width:100%;box-sizing:border-box">
 <button id="membtn">Memory Me Jodo</button>
 <pre id="mout" style="white-space:pre-wrap;background:#1c1c1c;padding:12px;border-radius:12px"></pre>
@@ -502,6 +649,10 @@ try{adamMemory=JSON.parse(localStorage.getItem('adamMemory')||'[]');}catch(e){ad
 function saveMemory(m){if(Array.isArray(m)){adamMemory=m;localStorage.setItem('adamMemory',JSON.stringify(m));showMemory();}}
 function showMemory(){const o=document.getElementById('mout');if(o)o.textContent=adamMemory.length?adamMemory.map((m,i)=>(i+1)+'. ['+m.kind+'] '+m.text).join('\\n'):'Abhi memory khaali hai.';}
 showMemory();
+// --- Har baat ki memory: phone me bhi save, har chat ke saath server ko jaati hai ---
+let adamConversation=[];
+try{adamConversation=JSON.parse(localStorage.getItem('adamConversation')||'[]');}catch(e){adamConversation=[];}
+function saveConversation(c){if(Array.isArray(c)){adamConversation=c;localStorage.setItem('adamConversation',JSON.stringify(c));}}
 fetch('/health').then(r=>r.json()).then(d=>{
  document.getElementById('mode').textContent=d.demo?'DEMO mode: abhi Gemini key nahi lagi, asli AI jawab nahi aayega.':'Gemini live hai.';
 });
@@ -513,18 +664,32 @@ const vstatus=document.getElementById('vstatus'),micBtn=document.getElementById(
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 let talkMode=false,rec=null,listening=false,speaking=false;
 function setStatus(t){vstatus.textContent=t;}
-function hindiVoice(){
+// --- Har agent ki alag awaaz: pitch + speed (+ alag system voice agar mile) ---
+const AGENT_VOICES={maki:{pitch:1.28,rate:0.97,voice_index:1},general:{pitch:0.82,rate:0.94,voice_index:0},instagram:{pitch:1.38,rate:1.09,voice_index:2},youtube:{pitch:1.04,rate:1.13,voice_index:3},thumbnail:{pitch:1.52,rate:1.04,voice_index:4},story:{pitch:0.94,rate:0.88,voice_index:5},clipping:{pitch:1.16,rate:1.19,voice_index:6},freelance:{pitch:0.90,rate:1.00,voice_index:7},trading:{pitch:0.72,rate:0.91,voice_index:8},audience:{pitch:1.21,rate:1.02,voice_index:9},upload:{pitch:1.00,rate:0.85,voice_index:10},trend:{pitch:1.44,rate:1.16,voice_index:11},scene:{pitch:0.78,rate:0.82,voice_index:12},editor:{pitch:1.11,rate:1.23,voice_index:13},upload_manager:{pitch:0.86,rate:0.90,voice_index:14}};
+function voiceProfile(agent){
+ if(AGENT_VOICES[agent])return AGENT_VOICES[agent];
+ let h=0;for(const c of String(agent||'agent'))h=(h*31+c.charCodeAt(0))%997;
+ return {pitch:0.7+(h%90)/100,rate:0.85+(h%40)/100,voice_index:h};
+}
+function hindiVoices(){
  const vs=speechSynthesis.getVoices();
- return vs.find(v=>v.lang&&v.lang.toLowerCase().startsWith('hi'))
-     ||vs.find(v=>/hindi/i.test(v.name))||null;
+ const hi=vs.filter(v=>(v.lang&&v.lang.toLowerCase().startsWith('hi'))||/hindi/i.test(v.name));
+ return hi.length?hi:vs.filter(v=>v.lang&&v.lang.toLowerCase().endsWith('-in'));
+}
+function hindiVoice(agent){
+ const vs=hindiVoices();if(!vs.length)return null;
+ return vs[voiceProfile(agent).voice_index%vs.length];
 }
 if('speechSynthesis' in window)speechSynthesis.onvoiceschanged=()=>{};
-function speak(text,done){
+function speak(text,done,agent){
+ agent=agent||document.getElementById('agent').value;
  if(!('speechSynthesis' in window)){if(done)done();return;}
  speechSynthesis.cancel();
  const clean=text.replace(/[*#_`>]/g,'').slice(0,600);
  const u=new SpeechSynthesisUtterance(clean);
- u.lang='hi-IN'; const v=hindiVoice(); if(v)u.voice=v; u.rate=1;
+ const vp=voiceProfile(agent);
+ u.lang='hi-IN'; const v=hindiVoice(agent); if(v)u.voice=v;
+ u.pitch=vp.pitch; u.rate=vp.rate;
  speaking=true; setStatus('🔊 Agent bol raha hai...');
  u.onend=u.onerror=()=>{speaking=false;
   if(talkMode){setStatus('🎤 Sun raha hoon, bolo...');startListen();}
@@ -570,20 +735,21 @@ talkBtn.onclick=()=>{
  else{stopListen();if('speechSynthesis' in window)speechSynthesis.cancel();speaking=false;setStatus('Voice Talk band ho gaya.');}
 };
 async function sendMessage(message,fromVoice){
+ const agent=document.getElementById('agent').value;
  add(message,'me');
  setStatus('Soch raha hoon...');
  let reply;
  try{
   const r=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},
-   body:JSON.stringify({message,history,memory:adamMemory,agent:document.getElementById('agent').value,agent_prompt:customPrompt(),
+   body:JSON.stringify({message,history,memory:adamMemory,conversation:adamConversation,agent:agent,agent_prompt:customPrompt(),
     password:document.getElementById('pw').value})});
   const d=await r.json();
-  reply=d.reply||d.error||'Kuch gadbad hui.';saveMemory(d.memory);
+  reply=d.reply||d.error||'Kuch gadbad hui.';saveMemory(d.memory);saveConversation(d.conversation);
  }catch(e){reply='Server se jawab nahi aaya. Net check karo.';}
  add(reply,'ai');
  history.push({role:'user',text:message},{role:'model',text:reply});
  history=history.slice(-12);
- if(fromVoice||talkMode)speak(reply);
+ if(fromVoice||talkMode)speak(reply,null,agent);
  else setStatus('Jawab aa gaya.');
 }
 document.getElementById('send').onclick=()=>{
@@ -689,7 +855,7 @@ textarea{width:100%;box-sizing:border-box;padding:11px;border-radius:10px;font-s
 </style></head><body><main>
 <div class="meeting-bar"><h2 style="margin:6px 0">🎥 Team Update Meeting</h2>
 <span><span class="live-dot"></span> <small>Meeting live • password nahi hai • sirf hamari team</small></span></div>
-<p><small>Tile par tap karo, phir mic dabakar bolo — wahi agent awaaz me update dega. Bolne wale ka tile hara chamkega. Sach ye hai: agents asli video participant nahi hain, unki awaaz is phone ke speaker se aati hai aur jawab neeche chat me bhi dikhta hai.</small></p>
+<p><small>Tile par tap karo, phir mic dabakar bolo — har agent ki awaaz (pitch/speed) alag hai, bolne wale ka tile hara chamkega. Har baat memory me save hoti hai, taaki Maki baad me Adam se poochh sake. Sach ye hai: agents asli video participant nahi hain, unki awaaz is phone ke speaker se aati hai aur jawab neeche chat me bhi dikhta hai.</small></p>
 <div id="grid">
 <div class="tile boss" data-agent="" data-label="Visal"><span class="mic-ico">🎤</span><div class="avatar">👑</div><div class="tile-name">Visal</div><div class="tile-role">Boss</div><span class="tile-status" id="st-visal">🟢 Meeting me hai</span></div>
 <div class="tile" data-agent="maki" data-label="Maki"><span class="mic-ico">🎤</span><div class="avatar">🌸</div><div class="tile-name">Maki</div><div class="tile-role">Main Agent</div><span class="tile-status" id="st-maki">🟢 Ready</span></div>
@@ -779,6 +945,10 @@ let history=[],api=null;
 let adamMemory=[];
 try{adamMemory=JSON.parse(localStorage.getItem('adamMemory')||'[]');}catch(e){adamMemory=[];}
 function saveMemory(m){if(Array.isArray(m)){adamMemory=m;localStorage.setItem('adamMemory',JSON.stringify(m));}}
+// --- Har baat ki memory: phone me bhi save, har chat ke saath server ko jaati hai ---
+let adamConversation=[];
+try{adamConversation=JSON.parse(localStorage.getItem('adamConversation')||'[]');}catch(e){adamConversation=[];}
+function saveConversation(c){if(Array.isArray(c)){adamConversation=c;localStorage.setItem('adamConversation',JSON.stringify(c));}}
 if(!$('room').value)$('room').value='visal-cloud-team-'+Math.random().toString(36).slice(2,8);
 function setStatus(t){statusEl.textContent=t;}
 function add(text,cls){const d=document.createElement('div');d.className='msg '+cls;d.textContent=text;log.appendChild(d);log.scrollTop=log.scrollHeight;}
@@ -795,8 +965,8 @@ function clearTiles(state){document.querySelectorAll('.tile').forEach(t=>t.class
 function selectTile(agent,announce){
  document.querySelectorAll('.tile').forEach(t=>t.classList.toggle('selected',t.dataset.agent===agent&&!!agent));
  if(agent&&$('agent').querySelector('option[value="'+agent+'"]'))$('agent').value=agent;
- if(announce){const t=tileOf(agent);
-  setStatus((t?t.dataset.label:'Agent')+' select ho gaya. Ab mic dabakar bolo.');}
+ if(announce){const t=tileOf(agent);const vp=voiceProfile(agent);
+  setStatus((t?t.dataset.label:'Agent')+' select ho gaya (pitch '+vp.pitch+', speed '+vp.rate+'). Ab mic dabakar bolo.');}
 }
 document.querySelectorAll('.tile').forEach(t=>{
  t.onclick=()=>{if(t.dataset.agent)selectTile(t.dataset.agent,true);
@@ -831,8 +1001,22 @@ $('join').onclick=()=>{
 // --- Agent voice: Hindi STT + TTS, jawab room chat me bhi ---
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 let talkMode=false,rec=null,listening=false,speaking=false;
-function hindiVoice(){const vs=speechSynthesis.getVoices();
- return vs.find(v=>v.lang&&v.lang.toLowerCase().startsWith('hi'))||vs.find(v=>/hindi/i.test(v.name))||null;}
+// --- Har agent ki alag awaaz: pitch + speed (+ alag system voice agar mile) ---
+const AGENT_VOICES={maki:{pitch:1.28,rate:0.97,voice_index:1},general:{pitch:0.82,rate:0.94,voice_index:0},instagram:{pitch:1.38,rate:1.09,voice_index:2},youtube:{pitch:1.04,rate:1.13,voice_index:3},thumbnail:{pitch:1.52,rate:1.04,voice_index:4},story:{pitch:0.94,rate:0.88,voice_index:5},clipping:{pitch:1.16,rate:1.19,voice_index:6},freelance:{pitch:0.90,rate:1.00,voice_index:7},trading:{pitch:0.72,rate:0.91,voice_index:8},audience:{pitch:1.21,rate:1.02,voice_index:9},upload:{pitch:1.00,rate:0.85,voice_index:10},trend:{pitch:1.44,rate:1.16,voice_index:11},scene:{pitch:0.78,rate:0.82,voice_index:12},editor:{pitch:1.11,rate:1.23,voice_index:13},upload_manager:{pitch:0.86,rate:0.90,voice_index:14}};
+function voiceProfile(agent){
+ if(AGENT_VOICES[agent])return AGENT_VOICES[agent];
+ let h=0;for(const c of String(agent||'agent'))h=(h*31+c.charCodeAt(0))%997;
+ return {pitch:0.7+(h%90)/100,rate:0.85+(h%40)/100,voice_index:h};
+}
+function hindiVoices(){
+ const vs=speechSynthesis.getVoices();
+ const hi=vs.filter(v=>(v.lang&&v.lang.toLowerCase().startsWith('hi'))||/hindi/i.test(v.name));
+ return hi.length?hi:vs.filter(v=>v.lang&&v.lang.toLowerCase().endsWith('-in'));
+}
+function hindiVoice(agent){
+ const vs=hindiVoices();if(!vs.length)return null;
+ return vs[voiceProfile(agent).voice_index%vs.length];
+}
 if('speechSynthesis' in window)speechSynthesis.onvoiceschanged=()=>{};
 function speak(text,agent,done){
  const finish=()=>{speaking=false;setTile(agent,'','🟢 Ready');
@@ -842,9 +1026,12 @@ function speak(text,agent,done){
  if(!('speechSynthesis' in window)){finish();return;}
  speechSynthesis.cancel();
  const u=new SpeechSynthesisUtterance(text.replace(/[*#_`>]/g,'').slice(0,600));
- u.lang='hi-IN';const v=hindiVoice();if(v)u.voice=v;
+ const vp=voiceProfile(agent);
+ u.lang='hi-IN';const v=hindiVoice(agent);if(v)u.voice=v;
+ u.pitch=vp.pitch;u.rate=vp.rate;
  speaking=true;setTile(agent,'speaking','🔊 Bol raha hai');
- setStatus('🔊 Agent bol raha hai...');
+ const t=tileOf(agent);
+ setStatus('🔊 '+(t?t.dataset.label:'Agent')+' bol raha hai (pitch '+vp.pitch+', speed '+vp.rate+')...');
  u.onend=u.onerror=finish;
  speechSynthesis.speak(u);
 }
@@ -890,9 +1077,9 @@ function sendAgent(message,agentOverride){
  let reply;
  try{
   const r=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},
-   body:JSON.stringify({message,history,memory:adamMemory,agent:agent,
+   body:JSON.stringify({message,history,memory:adamMemory,conversation:adamConversation,agent:agent,
     agent_prompt:agent.startsWith('custom:')?(customAgents[agent.slice(7)]||''):''})});
-  const d=await r.json();reply=d.reply||d.error||'Kuch gadbad hui.';saveMemory(d.memory);
+  const d=await r.json();reply=d.reply||d.error||'Kuch gadbad hui.';saveMemory(d.memory);saveConversation(d.conversation);
  }catch(e){reply='Server se jawab nahi aaya. Net check karo.';}
  add(agentName+': '+reply,'ai');
  history.push({role:'user',text:message},{role:'model',text:reply});
@@ -1041,7 +1228,16 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def do_GET(self):
-        if self.path == "/health":
+        parsed = urllib.parse.urlparse(self.path)
+        if parsed.path == "/api/agent-data":
+            # Maki ke liye: ek agent ka data/memory/conversation.
+            agent = urllib.parse.parse_qs(parsed.query).get(
+                "agent", ["general"])[0]
+            self._json(200, agent_data(agent))
+        elif parsed.path == "/api/agents-data":
+            # Maki ke liye: saare agents ka data ek saath.
+            self._json(200, all_agents_data())
+        elif self.path == "/health":
             self._json(200, {"ok": True, "demo": not bool(GEMINI_API_KEY),
                              "model": GEMINI_MODEL, "agents": sorted(AGENTS),
                              "ffmpeg": bool(shutil.which("ffmpeg")),
@@ -1050,7 +1246,10 @@ class Handler(BaseHTTPRequestHandler):
                              "search": "duckduckgo+bing-free",
                              "autonomous": "half (sujhav only, approval bina upload nahi)",
                              "adam_inbox": len(_inbox), "memory_items": len(_memory),
-                             "memory": "server + phone browser (secret save nahi hota)",
+                             "agent_voices": AGENT_VOICES,
+                             "conversation_items": len(_conversation),
+                             "agent_data": "/api/agent-data?agent=instagram | /api/agents-data",
+                             "memory": "har baat save: server + phone browser (secret save nahi hota)",
                              "daily_update": "/api/daily-update (bina AI call, free)",
                              "used_today": _state["count"], "daily_cap": DAILY_CAP})
         elif self.path in ("/intro", "/intro.html", "/maya"):
@@ -1112,7 +1311,8 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         if self.path not in ("/api/chat", "/api/video-plan", "/api/render",
                              "/api/search", "/api/think", "/api/inbox",
-                             "/api/memory", "/api/daily-update"):
+                             "/api/memory", "/api/daily-update",
+                             "/api/agent-data", "/api/agents-data"):
             return self._json(404, {"error": "Page nahi mila."})
         if not rate_ok(self.client_address[0]):
             return self._json(429, {"error": "Bahut tez bhej rahe ho, 1 minute ruko."})
@@ -1135,52 +1335,74 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(200, {"item": adam_think(topic)})
         if self.path == "/api/inbox":
             return self._json(200, {"items": list(reversed(_inbox))})
+        if self.path in ("/api/agent-data", "/api/agents-data"):
+            # Phone ki copy sync karke Maki ko agent-wise data do.
+            merge_memory(data.get("memory") or [])
+            merge_conversation(data.get("conversation") or [])
+            if self.path == "/api/agents-data":
+                return self._json(200, all_agents_data())
+            return self._json(200, agent_data(data.get("agent", "general")))
         if self.path == "/api/memory":
             merge_memory(data.get("memory") or [])
+            merge_conversation(data.get("conversation") or [])
             text = str(data.get("text", "")).strip()
-            saved = remember(text, str(data.get("kind", "note"))[:20]) if text else None
+            saved = remember(text, str(data.get("kind", "note"))[:20],
+                             agent=str(data.get("agent", ""))[:60]) if text else None
             if text and saved is None:
                 return self._json(400, {"error": "Ye baat memory me save nahi hogi, "
                                         "kyunki isme password/OTP/secret jaisi cheez hai.",
-                                        "memory": list(_memory)})
-            return self._json(200, {"memory": list(_memory), "saved": saved})
+                                        "memory": list(_memory),
+                                        "conversation": list(_conversation[-50:])})
+            return self._json(200, {"memory": list(_memory), "saved": saved,
+                                    "conversation": list(_conversation[-50:])})
         if self.path == "/api/daily-update":
             merge_memory(data.get("memory") or [])
+            merge_conversation(data.get("conversation") or [])
             return self._json(200, daily_update())
         message = str(data.get("message", "")).strip()
         if not message:
             return self._json(400, {"error": "Pehle kuch likho."})
         if len(message) > MAX_MESSAGE_CHARS:
             return self._json(400, {"error": "Message bahut lamba hai."})
+        agent = str(data.get("agent", "general")).strip()[:60] or "general"
         merge_memory(data.get("memory") or [])
-        maybe_remember_from_message(message)
+        merge_conversation(data.get("conversation") or [])
+        maybe_remember_from_message(message, agent=agent)
+        # Har baat save: pehle Visal ki baat, jawab aate hi wahi turn poora.
+        turn = record_conversation(agent, message)
+
+        def finish(code, payload):
+            turn["reply"] = _clean_turn_text(
+                payload.get("reply") or payload.get("error") or "",
+                strict=False)
+            payload["memory"] = list(_memory)
+            payload["conversation"] = list(_conversation[-50:])
+            return self._json(code, payload)
+
         if not daily_count_ok():
-            return self._json(429, {"error": "Aaj ki free limit khatam. Kal phir try karo, bill nahi banega.",
-                                    "memory": list(_memory)})
+            return finish(429, {"error": "Aaj ki free limit khatam. Kal phir try karo, bill nahi banega."})
         search_results = search_duckduckgo(message) if needs_search(message) else []
         _state["count"] += 1
         if not GEMINI_API_KEY:
             if search_results:
-                return self._json(200, {"reply": "Internet search mila:\n"
-                                        + format_search(search_results),
-                                        "demo": True, "sources": search_results, "memory": list(_memory)})
-            return self._json(200, {"reply":
+                return finish(200, {"reply": "Internet search mila:\n"
+                                    + format_search(search_results),
+                                    "demo": True, "sources": search_results})
+            return finish(200, {"reply":
                 "DEMO mode: tumne likha — " + message +
                 "\n\nAbhi Gemini API key nahi lagi hai, isliye asli AI jawab nahi aaya. "
                 "Key server ki secret setting me lagte hi main sach me jawab dunga.",
-                "demo": True, "memory": list(_memory)})
+                "demo": True})
         try:
-            reply = call_gemini(message, data.get("history") or [],
-                                str(data.get("agent", "general")),
+            reply = call_gemini(message, data.get("history") or [], agent,
                                 str(data.get("agent_prompt", ""))[:500],
                                 extra_context=format_search(search_results), memory=list(_memory))
         except urllib.error.HTTPError as e:
-            return self._json(502, {"error": f"Gemini ne mana kiya (code {e.code}). Key ya free limit check karo."})
+            return finish(502, {"error": f"Gemini ne mana kiya (code {e.code}). Key ya free limit check karo."})
         except Exception:
-            return self._json(502, {"error": "Gemini se jawab nahi aaya. Thodi der baad try karo."})
-        self._json(200, {"reply": reply or "Jawab khaali aaya, dobara try karo.",
-                         "demo": False, "sources": search_results,
-                         "memory": list(_memory)})
+            return finish(502, {"error": "Gemini se jawab nahi aaya. Thodi der baad try karo."})
+        finish(200, {"reply": reply or "Jawab khaali aaya, dobara try karo.",
+                     "demo": False, "sources": search_results})
 
     def log_message(self, *args):
         pass
