@@ -1,0 +1,20 @@
+# Render Blueprint - free web service. Signup Visal khud karega.
+services:
+  - type: web
+    name: visal-cloud-ai
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: python app.py
+    healthCheckPath: /health
+    envVars:
+      - key: GEMINI_API_KEY
+        sync: false  # Render dashboard me secret ki tarah khud bharna hai
+      - key: GEMINI_MODEL
+        value: gemini-2.5-flash
+      - key: APP_PASSWORD
+        sync: false  # apna rakha hua password, taaki bahar wala quota na khaye
+      - key: DAILY_REQUEST_CAP
+        value: "50"
+      - key: PYTHON_VERSION
+        value: "3.12.3"

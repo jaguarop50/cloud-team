@@ -1,0 +1,1 @@
+# Koi dependency nahi hai - sirf Python standard library use hota hai.
