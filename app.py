@@ -1448,7 +1448,7 @@ textarea{width:100%;box-sizing:border-box;padding:11px;border-radius:10px;font-s
 </style></head><body><main>
 <div class="meeting-bar"><h2 style="margin:6px 0">🎥 Team Update Meeting</h2>
 <span><span class="live-dot"></span> <small>Meeting live • password nahi hai • sirf hamari team</small></span></div>
-<p><small>Tile par tap karo, phir mic dabakar bolo — har agent ki awaaz (pitch/speed) alag hai, bolne wale ka tile hara chamkega. Har baat memory me save hoti hai, taaki Maki baad me Adam se poochh sake. Sach ye hai: agents asli video participant nahi hain, unki awaaz is phone ke speaker se aati hai aur jawab neeche chat me bhi dikhta hai. Asli Maki bhi room me live voice me nahi aa sakti — Maki tile ya "Maki ko Bulao" se sawaal bhejo, woh queue me save hoga, Maki bahar se padhkar jawab bhejegi aur jawab yahi Maki ki alag awaaz me sunai dega. Thoda delay hoga, real-time nahi hai. Room ki har baat save hoti hai, taaki Maki yaad rakhkar jawab de.</small></p>
+<p><small>Mic khud khula hai — bas bolo, jiska naam loge woh jawab dega. Tile par tap karke agent bhi chun sakte ho — har agent ki awaaz (pitch/speed) alag hai, bolne wale ka tile hara chamkega. Har baat memory me save hoti hai, taaki Maki baad me Adam se poochh sake. Sach ye hai: agents asli video participant nahi hain, unki awaaz is phone ke speaker se aati hai aur jawab neeche chat me bhi dikhta hai. Asli Maki bhi room me live voice me nahi aa sakti — Maki tile ya "Maki ko Bulao" se sawaal bhejo, woh queue me save hoga, Maki bahar se padhkar jawab bhejegi aur jawab yahi Maki ki alag awaaz me sunai dega. Thoda delay hoga, real-time nahi hai. Room ki har baat save hoti hai, taaki Maki yaad rakhkar jawab de.</small></p>
 <div id="grid">
 <div class="tile boss" data-agent="" data-label="Visal"><span class="mic-ico">🎤</span><div class="avatar">👑</div><div class="tile-name">Visal</div><div class="tile-role">Boss</div><span class="tile-status" id="st-visal">🟢 Meeting me hai</span></div>
 <div class="tile" data-agent="maki" data-label="Maki"><span class="mic-ico">🎤</span><div class="avatar">🌸</div><div class="tile-name">Maki</div><div class="tile-role">Main Agent • sawaal queue me jayega, jawab awaaz me aayega</div><span class="tile-status" id="st-maki">🟢 Ready</span></div>
@@ -1491,14 +1491,13 @@ textarea{width:100%;box-sizing:border-box;padding:11px;border-radius:10px;font-s
 </details>
 </div>
 <div class="controls">
-<button id="mic">🎤 Bolo</button>
-<button id="talk">📞 Lagataar Bolo / Call Mode ON</button>
+<button id="talk">⏹️ Sunna Band Karo</button>
 <button id="callmaki" style="background:#d6336c;color:#fff">🌸 Maki ko Bulao</button>
 <button id="updateall" style="background:#7a4fd0;color:#fff">📋 Sabse Update Lo</button>
 <button id="discuss" style="background:#e8590c;color:#fff">🗣️ Team Discussion</button>
 </div>
-<p id="status"><small>Voice ke liye Chrome + mic permission chahiye. Password/OTP kabhi mat bolna.</small></p>
-<p><small>📞 <b>Call Mode:</b> ek baar ON karo, phir baar-baar mic tap nahi karna — bolo, agent jawab dega, phir mic khud sunne lagega. Jiska naam loge (Adam, Thumbnail, Editor, Maki...) wohi pehle jawab dega, aur tumhari saari baatein saare agents ko samajh aati hain. <b>Sach baat:</b> Chrome Android ka mic kabhi-kabhi khud ruk jata hai — page khula aur screen on rakho, mic khud phir shuru ho jayega. Agent bolte waqt mic band rehta hai (uski awaaz wapas mic me na jaye), isliye beech me tok nahi sakte. Aas-paas ki awaaz bhi kabhi sun sakta hai, isliye shant jagah best hai.</small></p>
+<p id="status"><small>🎤 Sun raha hoon — bas bolo. Password/OTP kabhi mat bolna.</small></p>
+<p><small>📞 <b>Call jaisi baat:</b> room khulte hi mic khud sunna shuru kar deta hai, koi "Bolo" button dabana nahi padta — tum bolte raho, awaaz agents tak jaati rahegi, woh jawab dein to chup ho jao, jawab ke baad mic khud phir sunne lagega. Jiska naam loge (Adam, Thumbnail, Editor, Maki...) wohi pehle jawab dega, aur tumhari saari baatein saare agents ko samajh aati hain. Band karna ho to sirf <b>"Sunna Band Karo"</b> dabao. <b>Sach baat:</b> pehli baar browser mic permission ke liye ek tap maang sakta hai — tab neeche wala button "Ek Tap: Sunna Shuru Karo" ban jayega, use dabakar Allow kar do, uske baad har baar khud chalega. Chrome Android ka mic kabhi-kabhi khud ruk jata hai — page khula aur screen on rakho, mic khud phir shuru ho jayega. Agent bolte waqt mic band rehta hai (uski awaaz wapas mic me na jaye), isliye beech me tok nahi sakte. Aas-paas ki awaaz bhi kabhi sun sakta hai, isliye shant jagah best hai.</small></p>
 <textarea id="box" rows="2" placeholder="Ya yahan likhkar agent ko bhejo..."></textarea><br><br>
 <button id="send" style="width:100%">Agent ko Bhejo</button><br><br>
 <div id="log"></div>
@@ -1562,7 +1561,7 @@ function applyCreatedAgents(list){
 if(!$('room').value)$('room').value='visal-cloud-team-'+Math.random().toString(36).slice(2,8);
 function setStatus(t){statusEl.textContent=t;}
 function add(text,cls){const d=document.createElement('div');d.className='msg '+cls;d.textContent=text;log.appendChild(d);log.scrollTop=log.scrollHeight;}
-add('Namaste Visal! Team Update Meeting me sab hazir hain. Kisi tile par tap karke mic dabao, ya "Sabse Update Lo" dabao.','ai');
+add('Namaste Visal! Team Update Meeting me sab hazir hain. Mic khud khula hai — bas bolo, jiska naam loge woh jawab dega.','ai');
 // --- Meeting tiles: click = agent select, status + speaking highlight ---
 function tileOf(agent){return document.querySelector('.tile[data-agent="'+agent+'"]');}
 function setTile(agent,state,text){
@@ -1576,7 +1575,7 @@ function selectTile(agent,announce){
  document.querySelectorAll('.tile').forEach(t=>t.classList.toggle('selected',t.dataset.agent===agent&&!!agent));
  if(agent&&$('agent').querySelector('option[value="'+agent+'"]'))$('agent').value=agent;
  if(announce){const t=tileOf(agent);const vp=voiceProfile(agent);
-  setStatus((t?t.dataset.label:'Agent')+' select ho gaya (pitch '+vp.pitch+', speed '+vp.rate+'). Ab mic dabakar bolo.');}
+  setStatus((t?t.dataset.label:'Agent')+' select ho gaya (pitch '+vp.pitch+', speed '+vp.rate+'). Ab bas bolo, sun raha hoon.');}
 }
 document.querySelectorAll('.tile').forEach(t=>{
  t.onclick=()=>{if(t.dataset.agent)selectTile(t.dataset.agent,true);
@@ -1612,8 +1611,10 @@ $('join').onclick=()=>{
 };
 // --- Agent voice: Hindi STT + TTS, jawab room chat me bhi ---
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-let talkMode=false,rec=null,listening=false,speaking=false;
-// --- Lagataar mic (Call Mode): ek baar ON, phir bina tap baat chalti rahe.
+let talkMode=true,rec=null,listening=false,speaking=false; // room khulte hi sunna shuru
+// --- Lagataar mic: room khulte hi khud sunna shuru, koi Bolo button nahi.
+// Sirf band karne ka button hai; pehli baar permission ke liye ek tap lag
+// sakta hai, tab wahi button shuru karne ka ban jata hai.
 // Chhoti chuppi par mic band nahi hota: interim+final jodkar, 3 second
 // chuppi ke baad poori baat ek saath jaati hai. Recognition khud ruk jaye
 // to khud restart hota hai, buffer bhi nahi khota.
@@ -1625,8 +1626,7 @@ function isEcho(text){ // agent ki apni awaaz mic me wapas aayi ho to ignore
  const t=normText(text),sp=normText(lastSpoken);
  return t.length>8&&sp&&Date.now()-lastSpokenAt<20000&&(sp.includes(t)||t.includes(sp.slice(0,60)));}
 function heardText(){return (heardFinal+' '+heardInterim).replace(/\\s+/g,' ').trim();}
-function resetMicUI(){listening=false;$('mic').classList.remove('listening');
- $('mic').textContent='🎤 Bolo';setTile('','',null);
+function resetMicUI(){listening=false;setTile('','',null);
  const b=document.querySelector('.tile.boss');if(b)b.classList.remove('listening');
  $('st-visal').textContent='🟢 Meeting me hai';}
 function pauseListen(){ // agent bolte waqt sunna band (echo rokne ke liye)
@@ -1671,7 +1671,7 @@ function speak(text,agent,done){
  const finish=()=>{if(finished)return;finished=true;speaking=false;setTile(agent,'','🟢 Ready');
   lastSpokenAt=Date.now();
   if(done)done();
-  if(talkMode){setStatus('📞 Call Mode ON — sun raha hoon, bolo (band karne ke liye Call Mode OFF dabao)');scheduleRestart(700);}
+  if(talkMode){setStatus('🎤 Sun raha hoon — bolo (band karna ho to Sunna Band Karo dabao)');scheduleRestart(700);}
   else if(!done)setStatus('Agent ka jawab ho gaya.');};
  if(!('speechSynthesis' in window)){finish();return;}
  const clean=text.replace(/[*#_`>]/g,'').slice(0,600);
@@ -1696,7 +1696,7 @@ function speak(text,agent,done){
  try{speechSynthesis.resume();}catch(e){}
 }
 function startListen(){
- if(!SR){setStatus('Is browser me voice nahi chalegi. Chrome me kholo.');talkMode=false;return;}
+ if(!SR){setStatus('Is browser me voice nahi chalegi. Chrome me kholo.');talkMode=false;syncTalkBtn();return;}
  if(listening||speaking||sendingVoice)return;
  wantListen=true;
  rec=new SR();rec.lang='hi-IN';rec.interimResults=true;rec.continuous=true;
@@ -1712,33 +1712,29 @@ function startListen(){
   const wasListening=listening;resetMicUI();
   if(e.error==='not-allowed'||e.error==='service-not-allowed'){
    talkMode=false;wantListen=false;syncTalkBtn();
-   setStatus('Mic permission nahi mili. Browser setting me mic allow karo.');return;}
+   setStatus('Pehli baar mic permission ke liye ek tap lagega — "Ek Tap: Sunna Shuru Karo" dabao aur Allow karo. Uske baad room khulte hi khud sunega.');return;}
   // no-speech/aborted/network: buffer rakho, khud restart karo
   if((talkMode||wantListen)&&!speaking&&!sendingVoice){
    recFails++;scheduleRestart(Math.min(3000,500*recFails));}};
  rec.onend=()=>{resetMicUI();
   // Chrome khud ruk gaya ho to baat khoye bina phir sunna shuru karo;
-  // bhejna silence timer / Ruko button se hoga, aadhi baat nahi jayegi.
+  // bhejna silence timer se hoga, aadhi baat nahi jayegi.
   if((talkMode||wantListen)&&!speaking&&!sendingVoice)scheduleRestart(400);};
- listening=true;$('mic').classList.add('listening');$('mic').textContent='⏹️ Ruko (bhej do)';
+ listening=true;
  document.querySelector('.tile.boss').classList.add('listening');
  $('st-visal').textContent='🎤 Bol raha hai';
- setStatus(talkMode?'📞 Call Mode ON — sun raha hoon, aaram se poori baat bolo...':'🎤 Sun raha hoon, aaram se poori baat bolo, chup hote hi bhej dunga...');
+ setStatus('🎤 Sun raha hoon — aaram se poori baat bolo, chup hote hi jawab aayega...');
  try{rec.start();}catch(e){resetMicUI();scheduleRestart(600);}
 }
-function stopListen(){ // Ruko = jo bola hai woh bhej do
- wantListen=false;clearTimeout(restartTimer);
- if(heardText()){flushUtterance();return;}
- pauseListen();}
 function syncTalkBtn(){$('talk').classList.toggle('on',talkMode);
- $('talk').textContent=talkMode?'⏹️ Call Mode OFF (band karo)':'📞 Lagataar Bolo / Call Mode ON';}
-$('mic').onclick=()=>{if(listening||heardText())stopListen();
- else{talkMode=false;syncTalkBtn();startListen();}};
+ $('talk').textContent=talkMode?'⏹️ Sunna Band Karo':'🎤 Ek Tap: Sunna Shuru Karo';}
+// Sirf ek hi button: sunte waqt band karne ka. Band ho ya pehli baar
+// permission atke, to wahi button ek tap se phir shuru kar deta hai.
 $('talk').onclick=()=>{talkMode=!talkMode;syncTalkBtn();
- if(talkMode){setStatus('📞 Call Mode ON — bolo, jawab ke baad mic khud sunne lagega.');startListen();}
+ if(talkMode){setStatus('🎤 Sun raha hoon — bolo, jawab ke baad mic khud sunne lagega.');startListen();}
  else{wantListen=false;heardFinal='';heardInterim='';pauseListen();
   if('speechSynthesis' in window)speechSynthesis.cancel();speaking=false;
-  clearTiles('speaking');setStatus('📞 Call Mode band ho gaya.');}};
+  clearTiles('speaking');setStatus('⏹️ Sunna band ho gaya. Phir baat karni ho to ek tap se shuru karo.');}};
 function sendAgent(message,agentOverride){
  const agent0=agentOverride||$('agent').value;
  if(agent0==='maki'){selectTile('maki',false);return askMaki(message);}
@@ -1840,7 +1836,7 @@ $('callmaki').onclick=()=>{
  selectTile('maki',false);
  const m=box.value.trim();
  if(m){box.value='';askMaki(m);return;}
- setStatus('🌸 Maki select ho gayi. Mic se bolo ya neeche likho — sawaal asli Maki ko jayega, jawab thodi der me uski awaaz me aayega.');
+ setStatus('🌸 Maki select ho gayi. Bas bolo ya neeche likho — sawaal asli Maki ko jayega, jawab thodi der me uski awaaz me aayega.');
  startListen();
 };
 $('send').onclick=()=>{const m=box.value.trim();if(!m)return;box.value='';sendAgent(m);};
@@ -1890,6 +1886,12 @@ $('discuss').onclick=async()=>{
  }
  $('discuss').disabled=false;
 };
+// --- Room khulte hi khud sunna shuru (call jaisa) ---
+// Permission pehle se mili ho to bina tap chalega. Pehli baar browser
+// permission rok de to upar wala button ek tap se shuru kar dega.
+syncTalkBtn();
+setStatus('🎤 Sun raha hoon — bas bolo, jiska naam loge woh jawab dega.');
+startListen();
 </script></main></body></html>"""
 
 
@@ -2030,7 +2032,7 @@ class Handler(BaseHTTPRequestHandler):
             self._json(200, {"ok": True, "demo": not bool(GEMINI_API_KEY),
                              "model": GEMINI_MODEL, "agents": sorted(AGENTS),
                              "ffmpeg": bool(shutil.which("ffmpeg")),
-                             "voice": "browser-hi-IN continuous call-mode (mic khula, jawab ke baad khud sunta hai; agent bolte waqt mic band)", "group_room": "/room", "intro": "/intro (galaxy voice calibration, PC control nahi)",
+                             "voice": "browser-hi-IN room auto-listen (room khulte hi mic khud sunta hai, Bolo button nahi, sirf Sunna Band Karo; pehli baar permission ke liye ek tap lag sakta hai; agent bolte waqt mic band, jawab ke baad khud sunta hai)", "group_room": "/room", "intro": "/intro (galaxy voice calibration, PC control nahi)",
                              "meeting": "team-update (Visal,Maki,Adam,Instagram,YouTube,Thumbnail,Editor tiles)",
                              "search": "duckduckgo+bing-free",
                              "autonomous": "half (sujhav only, approval bina upload nahi)",
