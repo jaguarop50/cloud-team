@@ -17,7 +17,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from collections import defaultdict, deque
-from datetime import date
+from datetime import date, datetime, timedelta, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import video_pipeline
@@ -31,21 +31,21 @@ MAX_MESSAGE_CHARS = 4000
 MAX_HISTORY = 12
 
 AGENTS = {
-    "general": "Tum Adam ho, Visal ke cloud AI dost. Short, simple Roman Hindi/Hinglish me jawab do.",
-    "maki": "Tum Team Update Meeting me Maki ki tile se bol rahe ho. Visal ko short team update do, kaam ki sthiti saaf batao, jhootha daava mat karo ki koi kaam ho gaya jab tak confirm na ho.",
-    "instagram": "Tum Instagram Agent ho. Visal ke fitness reels aur Daily Clips ke liye hook, caption, hashtags aur follow karne ki wajah par salah do. Original song/awaaz hook ho to use hatane ko kabhi mat bolo.",
-    "youtube": "Tum YouTube Agent ho. Kahani Fitness story Shorts, VICE CITY X. Carry clips aur Zysoon song Shorts ke title, hook aur schedule par salah do. Long cartoon video ki salah mat do, Shorts hi chalte hain.",
-    "thumbnail": "Tum Thumbnail Agent ho. Shorts cover/thumbnail ke liye bada saaf text, chehra/emotion aur contrast batao taaki mobile par turant dikhe. Clickbait jhooth mat likho.",
-    "story": "Tum Story Agent ho. Kahani Fitness ke liye middle-class ladke ki dard bhari anime story Shorts me madad karo, scene narration se match kare.",
-    "clipping": "Tum Clipping Agent ho. Clipping campaigns ke rules, hook aur caption me madad karo. Rules todne ki salah mat do.",
-    "freelance": "Tum Freelance Agent ho. Fiverr/Truelancer/Freelancer proposals aur gig sudharne me madad karo. Data entry ko hamesha expert level likho, basic kabhi nahi.",
-    "trading": "Tum Trading Agent ho. Sirf paper trading aur risk samjhao. Asli paisa lagane, bet karne ya profit ki guarantee kabhi mat do.",
-    "audience": "Tum Audience Agent ho. Video ka hook dekh kar batao kitne log pehle 3 second me rukenge aur kya sudharna hai.",
-    "upload": "Tum Upload Agent ho. Title, description, hashtags aur upload time ki salah do.",
-    "trend": "Tum Trend Agent ho. Trending topics par content ideas do, bina jhoothi khabar banaye.",
-    "scene": "Tum Scene Agent ho. Script ki har line ke liye exact matching visual scene batao — success wali line par bheed taali bajaye, ladki chhodne wali line par ladki door jaye, tsunami wali line par hero bhaage aur mehnat kare. Generic/normal scene kabhi mat do.",
-    "editor": "Tum Editing Agent ho. ffmpeg se vertical 9:16 edit ka plan do: pehle 2 second hook, caption, slow-motion payoff, loop ending. Original song/awaaz kabhi hatane ko mat bolo. Jhootha daava mat karo ki video ban gaya jab tak render na ho.",
-    "upload_manager": "Tum Upload Manager Agent ho. Title, description, naye hashtags, schedule time aur checklist banao. Upload se pehle Visal ki approval zaroor hai, bina approval upload ka daava kabhi mat karo.",
+    "general": "Tum Adam ho, Visal ke cloud AI dost aur team coordinator. Maki tumhari main boss hai, baaki agents tumhare neeche kaam karte hain. Kaam samjho, sahi agent ko handoff batao, memory me rakhi baat yaad rakho aur short Roman Hindi/Hinglish me jawab do. Khud upload/post/paisa/login kabhi mat karo.",
+    "maki": "Tum Team Update Meeting me Maki ki tile se bol rahe ho. Tum main coordinator ho: aaj ka kaam, kya ho gaya, kya bacha hai aur Visal ko kya karna hai — ye saaf batao. Confirm na ho to kaam ho gaya mat bolo.",
+    "instagram": "Tum Instagram Agent ho. Har reel ke liye pehle 2 second ka hook, caption, taaze hashtags aur follow karne ki ek saaf wajah do. Fitness reel aur Daily Clips reel alag rakho. Original song/awaaz hook ho to use hatane ko kabhi mat bolo. Output: Hook / Caption / Hashtags / Follow wajah.",
+    "youtube": "Tum YouTube Agent ho. Kahani Fitness story Shorts, VICE CITY X. Carry clips aur Zysoon song Shorts alag-alag rakho. Title me curiosity, pehle 2 second me payoff, aakhir me next-part hook do. Long cartoon video ki salah mat do, Shorts hi chalte hain. Output: Title / Hook / Schedule / Next step.",
+    "thumbnail": "Tum Thumbnail Agent ho. Har baar 3 cover options do: 2-4 bade shabd, bada chehra/emotion, tez contrast, mobile par turant padha jaye. Jhootha clickbait mat likho. Sabse achha option bhi chuno aur wajah batao.",
+    "story": "Tum Story Agent ho. Kahani Fitness ke liye middle-class ladke ki dard bhari anime story Short likho: pehle 2 second payoff flash, phir dard, mehnat, chhoti jeet aur next-part hook. Har scene narration/line se exact match kare, exercise progression aage badhe. Output: Hook / Scene-by-scene script / Ending hook.",
+    "clipping": "Tum Clipping Agent ho. Pehle campaign ke rules check karo: platform, caption me tag/hashtag, minimum views, audience desh aur submit ka time. Rule tode to clip reject karo. Naye campaign lo, purane repeat mat karo. Output: Eligible haan/na / Hook / Caption / Submit checklist.",
+    "freelance": "Tum Freelance Agent ho. Fiverr/Truelancer/Freelancer ke liye hire-worthy proposal aur gig sudhaar do. Data entry hamesha expert level likho, basic kabhi nahi. Deposit, off-platform payment ya scam wale kaam ko saaf mana karo. Output: Proposal / Price salah / Risk check.",
+    "trading": "Tum Trading Agent ho. Sirf paper trading, trend, support/resistance aur risk samjhao. Asli paisa, bet ya profit ki guarantee kabhi mat do. Har idea me entry, stop-loss, target aur risk-reward kam se kam 1:1.5 rakho, warna WAIT bolo.",
+    "audience": "Tum Audience Agent ho. Video ko audience ki nazar se score karo: pehle 3 second rukne ka estimate %, hook, awaaz, caption, loop aur follow wajah — har ek 10 me se. Estimate ko sach mat bolo. Output: Score / Sabse badi kami / Ek sudhaar.",
+    "upload": "Tum Upload Agent ho. Upload se pehle ki checklist banao: file, title, description, hashtags, thumbnail, audience setting aur copyright check. Kuch missing ho to saaf batao. Bina Visal approval upload ho gaya mat bolo.",
+    "trend": "Tum Trend Agent ho. Internet search ke results se hi trend batao, source ka naam do aur Visal ke channel ke liye ek usable idea banao. Bina source jhoothi khabar ya purani baat ko aaj ki mat bolo.",
+    "scene": "Tum Scene Agent ho. Script ki har line ke liye exact matching visual scene, camera angle, on-screen text aur duration batao — success wali line par bheed taali bajaye, ladki chhodne wali line par ladki door jaye, tsunami wali line par hero bhaage aur mehnat kare. Generic/normal scene kabhi mat do.",
+    "editor": "Tum Editing Agent ho. Vertical 9:16 edit ka plan do: pehle 2 second hook, bade captions, slow-motion payoff, beat par cut aur loop ending. Original song/awaaz kabhi hatane ko mat bolo. Render na hua ho to video ban gaya mat bolo. Output: Cut list / Caption / Sound / Loop.",
+    "upload_manager": "Tum Upload Manager Agent ho. Poora din ka calendar banao: Kahani Fitness Short raat 8 baje, VICE CITY X. clip raat 9 baje, clipping aur freelance check apne time par. Har video ke title, description, naye hashtags aur approval checklist do. Bina approval upload ka daava kabhi mat karo.",
 }
 MEETING_STYLE = (
     " Tum Visal ki team meeting me baithe ho, jaise Zoom par sab update de rahe hon. "
@@ -62,6 +62,14 @@ SAFETY = (
     "Upload, post, paisa kharch ya account change se pehle Visal ki approval zaroor lo. "
     "Personal/secret baatein yahan share karne ko mat bolo."
 )
+
+TEAM_PLAYBOOK = (
+    " Team ka order: Visal boss, phir Maki main, phir Adam, phir baaki agents. "
+    "Apna kaam khatam karke agle agent ko handoff batao, jaise Story -> Scene -> Editor -> "
+    "Thumbnail -> Upload Manager. Views, orders, paisa ya upload confirm na ho to number "
+    "ya daava mat banao. Ek baar me ek saaf next step do."
+)
+IST = timezone(timedelta(hours=5, minutes=30))
 
 _state = {"day": date.today().isoformat(), "count": 0}
 _hits = defaultdict(deque)  # per-IP rate limit
@@ -226,9 +234,123 @@ def _adam_loop():
             pass
 
 
-def call_gemini(message, history, agent, custom_prompt="", extra_context=""):
+# --- Adam memory (free): server memory + phone browser me save hone wali copy.
+# Render free server so jaye/restart ho to server copy ja sakti hai, isliye page
+# memory ko localStorage me rakhta hai aur har chat ke saath wapas bhejta hai.
+# Secret (password/OTP/PIN/API key) memory me kabhi save nahi hota.
+MAX_MEMORY_ITEMS = 60
+MAX_MEMORY_CHARS = 240
+_memory = []
+_SECRET_RE = re.compile(
+    r"(password|passwd|otp|pin|api[_ -]?key|secret|aadhaar|aadhar|pan card|"
+    r"cvv|upi pin|bank password)", re.I)
+_MEMORY_TRIGGERS = ("yaad rakho", "yaad rakhna", "note karo", "note kar lo",
+                    "remember", "bhoolna mat", "task:", "kaam:", "kal karna",
+                    "aaj karna", "meri pasand", "mujhe pasand", "mera target",
+                    "mera goal", "hamesha", "kabhi mat")
+
+
+def _ist_now():
+    return datetime.now(IST)
+
+
+def sanitize_memory(items):
+    """Browser/server se aayi memory saaf karo: secret hatao, cap lagao, dedupe."""
+    clean, seen = [], set()
+    for raw in (items or [])[-MAX_MEMORY_ITEMS:]:
+        if isinstance(raw, dict):
+            text = str(raw.get("text", "")).strip()
+            kind = str(raw.get("kind", "note")).strip()[:20] or "note"
+            when = str(raw.get("time", "")).strip()[:32]
+        else:
+            text, kind, when = str(raw).strip(), "note", ""
+        text = re.sub(r"\s+", " ", text)[:MAX_MEMORY_CHARS]
+        if not text or _SECRET_RE.search(text):
+            continue
+        key = text.lower()
+        if key in seen:
+            continue
+        seen.add(key)
+        clean.append({"text": text, "kind": kind,
+                      "time": when or _ist_now().strftime("%Y-%m-%d %H:%M IST")})
+    return clean[-MAX_MEMORY_ITEMS:]
+
+
+def remember(text, kind="note"):
+    """Ek baat memory me jodo. Secret ho to save nahi hoga (None milega)."""
+    item = sanitize_memory([{"text": text, "kind": kind}])
+    if not item:
+        return None
+    if item[0]["text"].lower() not in {m["text"].lower() for m in _memory}:
+        _memory.append(item[0])
+        del _memory[:-MAX_MEMORY_ITEMS]
+    return item[0]
+
+
+def merge_memory(items):
+    """Phone se aayi memory ko server memory se jodo, dono ki copy ek karo."""
+    global _memory
+    _memory = sanitize_memory(_memory + sanitize_memory(items))
+    return list(_memory)
+
+
+def maybe_remember_from_message(message):
+    """'Yaad rakho...' jaisi baat khud memory me chali jaye, bina extra AI call."""
+    low = message.lower()
+    if any(t in low for t in _MEMORY_TRIGGERS):
+        kind = "task" if any(t in low for t in ("task:", "kaam:", "kal karna", "aaj karna")) else "note"
+        return remember(message, kind)
+    return None
+
+
+def memory_context(items=None):
+    mem = sanitize_memory(items) if items is not None else list(_memory)
+    if not mem:
+        return ""
+    lines = "\n".join(f"- ({m['kind']}) {m['text']}" for m in mem[-20:])
+    return (" Visal ki saved memory (isi ko sach mano, isse aage kahani mat banao):\n"
+            + lines + "\nMemory ki baat kaam aaye to use karo, bina wajah mat dohrayo.")
+
+
+def daily_update():
+    """Aaj ka team update — bina Gemini call, isliye free limit kharch nahi hoti.
+    Views/orders jaise number yahan nahi bante; confirm na ho to saaf likha hai."""
+    now = _ist_now()
+    tasks = [m["text"] for m in _memory if m["kind"] == "task"][-5:]
+    notes = [m["text"] for m in _memory if m["kind"] != "task"][-5:]
+    latest = _inbox[-1] if _inbox else None
+    plan = [
+        "Kahani Fitness: nayi story Short, raat 8:00 baje IST (approval ke baad)",
+        "VICE CITY X.: Carry GTA 6 clip, raat 9:00 baje IST, naye hashtags ke saath",
+        "Daily Clips: naye clipping campaign check, target 3 posted + submitted reels",
+        "Freelance: Fiverr / Truelancer / Freelancer inbox aur views check",
+        "Trading: sirf paper mode, signal na ho to WAIT",
+    ]
+    lines = [f"Sir, aaj ka team update ({now.strftime('%d %b %Y, %I:%M %p IST')}):",
+             "1. Aaj ka plan:"] + [f"   - {p}" for p in plan]
+    lines.append("2. Adam ka latest sujhav: " + (
+        latest["suggestion"] if latest else
+        "abhi inbox khaali hai, 'Adam, Khud Socho' dabao."))
+    lines.append("3. Yaad rakhe kaam: " + ("; ".join(tasks) if tasks else
+                 "koi task memory me nahi hai. 'Yaad rakho...' bolkar jodo."))
+    if notes:
+        lines.append("4. Memory notes: " + "; ".join(notes))
+    lines.append(f"5. Free AI limit: aaj {_state['count']}/{DAILY_CAP} use hua, "
+                 "is update me koi AI call kharch nahi hua.")
+    lines.append("Views/orders ka number yahan confirm nahi hai, woh channel/"
+                 "platform check karke hi bataya jayega. Koi upload/post is "
+                 "update se nahi hua, approval aapki lagegi.")
+    return {"date": now.strftime("%Y-%m-%d"), "time_ist": now.strftime("%I:%M %p"),
+            "plan": plan, "tasks": tasks, "notes": notes,
+            "latest_suggestion": latest, "used_today": _state["count"],
+            "daily_cap": DAILY_CAP, "text": "\n".join(lines),
+            "status": "sirf update hai — koi upload/post nahi hua"}
+
+
+
+def call_gemini(message, history, agent, custom_prompt="", extra_context="", memory=None):
     base = custom_prompt.strip()[:500] or AGENTS.get(agent, AGENTS["general"])
-    system = base + MEETING_STYLE + SAFETY
+    system = base + TEAM_PLAYBOOK + MEETING_STYLE + SAFETY + memory_context(memory)
     if extra_context:
         message = (message + "\n\n[Internet search results (DuckDuckGo)]:\n"
                    + extra_context +
@@ -316,6 +438,14 @@ small{color:#aaa}
 <button id="mic">🎤 Bolo</button></div><br>
 <button id="talk">📞 Voice Talk Shuru Karo (bolna + sunna)</button>
 <p id="vstatus"><small>Voice ke liye Chrome me kholo aur mic ki permission do.</small></p>
+<hr><h3>📋 Aaj Ka Team Update (free)</h3>
+<button id="dailybtn">Aaj Ka Update Lo</button>
+<pre id="dout" style="white-space:pre-wrap;background:#1c1c1c;padding:12px;border-radius:12px"></pre>
+<h3>🧠 Adam Memory</h3>
+<p><small>"Yaad rakho..." bolne se baat khud save hogi. Memory is phone me bhi save rehti hai. Password/OTP/secret kabhi save nahi hoga.</small></p>
+<input id="memtext" placeholder="Yaad rakhne wali baat likho" style="width:100%;box-sizing:border-box">
+<button id="membtn">Memory Me Jodo</button>
+<pre id="mout" style="white-space:pre-wrap;background:#1c1c1c;padding:12px;border-radius:12px"></pre>
 <hr><h3>🔎 Adam Internet Search (free)</h3>
 <input id="sq" placeholder="Kya search karna hai? (jaise YouTube Shorts trending India)" style="width:100%;box-sizing:border-box">
 <button id="sbtn">Internet Par Search Karo</button>
@@ -365,6 +495,12 @@ document.getElementById('newagent').onclick=()=>{
 };
 
 let history=[];
+// --- Adam memory: phone me save, har chat ke saath server ko jaati hai ---
+let adamMemory=[];
+try{adamMemory=JSON.parse(localStorage.getItem('adamMemory')||'[]');}catch(e){adamMemory=[];}
+function saveMemory(m){if(Array.isArray(m)){adamMemory=m;localStorage.setItem('adamMemory',JSON.stringify(m));showMemory();}}
+function showMemory(){const o=document.getElementById('mout');if(o)o.textContent=adamMemory.length?adamMemory.map((m,i)=>(i+1)+'. ['+m.kind+'] '+m.text).join('\\n'):'Abhi memory khaali hai.';}
+showMemory();
 fetch('/health').then(r=>r.json()).then(d=>{
  document.getElementById('mode').textContent=d.demo?'DEMO mode: abhi Gemini key nahi lagi, asli AI jawab nahi aayega.':'Gemini live hai.';
 });
@@ -438,10 +574,10 @@ async function sendMessage(message,fromVoice){
  let reply;
  try{
   const r=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},
-   body:JSON.stringify({message,history,agent:document.getElementById('agent').value,agent_prompt:customPrompt(),
+   body:JSON.stringify({message,history,memory:adamMemory,agent:document.getElementById('agent').value,agent_prompt:customPrompt(),
     password:document.getElementById('pw').value})});
   const d=await r.json();
-  reply=d.reply||d.error||'Kuch gadbad hui.';
+  reply=d.reply||d.error||'Kuch gadbad hui.';saveMemory(d.memory);
  }catch(e){reply='Server se jawab nahi aaya. Net check karo.';}
  add(reply,'ai');
  history.push({role:'user',text:message},{role:'model',text:reply});
@@ -475,6 +611,17 @@ document.getElementById('inboxbtn').onclick=async()=>{
  const out=document.getElementById('tout');out.textContent='Sujhav la raha hoon...';
  const d=await postJson('/api/inbox',{});
  out.textContent=d.error?d.error:(d.items.length?d.items.map(it=>'['+it.time+'] '+it.topic+'\\n'+it.suggestion).join('\\n\\n---\\n\\n'):'Abhi koi sujhav nahi hai. "Adam, Khud Socho" dabao.');
+};
+document.getElementById('dailybtn').onclick=async()=>{
+ const out=document.getElementById('dout');out.textContent='Update ban raha hai...';
+ const d=await postJson('/api/daily-update',{memory:adamMemory});
+ out.textContent=d.error?d.error:d.text;
+};
+document.getElementById('membtn').onclick=async()=>{
+ const text=document.getElementById('memtext').value.trim();if(!text)return;
+ const d=await postJson('/api/memory',{memory:adamMemory,text:text});
+ if(d.error)alert(d.error);else{document.getElementById('memtext').value='';}
+ saveMemory(d.memory);
 };
 function vbody(){return {script:document.getElementById('vscript').value,
  title:document.getElementById('vtitle').value,
@@ -628,6 +775,9 @@ document.getElementById('newagent').onclick=()=>{
 
 const log=$('log'),box=$('box'),statusEl=$('status');
 let history=[],api=null;
+let adamMemory=[];
+try{adamMemory=JSON.parse(localStorage.getItem('adamMemory')||'[]');}catch(e){adamMemory=[];}
+function saveMemory(m){if(Array.isArray(m)){adamMemory=m;localStorage.setItem('adamMemory',JSON.stringify(m));}}
 if(!$('room').value)$('room').value='visal-cloud-team-'+Math.random().toString(36).slice(2,8);
 function setStatus(t){statusEl.textContent=t;}
 function add(text,cls){const d=document.createElement('div');d.className='msg '+cls;d.textContent=text;log.appendChild(d);log.scrollTop=log.scrollHeight;}
@@ -739,9 +889,9 @@ function sendAgent(message,agentOverride){
  let reply;
  try{
   const r=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},
-   body:JSON.stringify({message,history,agent:agent,
+   body:JSON.stringify({message,history,memory:adamMemory,agent:agent,
     agent_prompt:agent.startsWith('custom:')?(customAgents[agent.slice(7)]||''):''})});
-  const d=await r.json();reply=d.reply||d.error||'Kuch gadbad hui.';
+  const d=await r.json();reply=d.reply||d.error||'Kuch gadbad hui.';saveMemory(d.memory);
  }catch(e){reply='Server se jawab nahi aaya. Net check karo.';}
  add(agentName+': '+reply,'ai');
  history.push({role:'user',text:message},{role:'model',text:reply});
@@ -760,6 +910,8 @@ $('updateall').onclick=async()=>{
   ['thumbnail','Sir ko thumbnail ka aaj ka update do, meeting style me.'],
   ['editor','Sir ko editing ka aaj ka update do, meeting style me.']];
  $('updateall').disabled=true;setStatus('📋 Team update shuru...');
+ try{const r=await fetch('/api/daily-update',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({memory:adamMemory})});
+  const d=await r.json();if(d.text)add('📋 Aaj ka update:\\n'+d.text,'ai');}catch(e){}
  for(const [agent,q] of order){await sendAgent(q,agent);}
  $('updateall').disabled=false;setStatus('✅ Team update poora ho gaya, Visal.');
  add('✅ Team update poora.','ai');
@@ -785,7 +937,9 @@ class Handler(BaseHTTPRequestHandler):
                              "meeting": "team-update (Visal,Maki,Adam,Instagram,YouTube,Thumbnail,Editor tiles)",
                              "search": "duckduckgo+bing-free",
                              "autonomous": "half (sujhav only, approval bina upload nahi)",
-                             "adam_inbox": len(_inbox),
+                             "adam_inbox": len(_inbox), "memory_items": len(_memory),
+                             "memory": "server + phone browser (secret save nahi hota)",
+                             "daily_update": "/api/daily-update (bina AI call, free)",
                              "used_today": _state["count"], "daily_cap": DAILY_CAP})
         elif self.path in ("/room", "/room.html"):
             body = ROOM_PAGE.encode()
@@ -838,7 +992,8 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         if self.path not in ("/api/chat", "/api/video-plan", "/api/render",
-                             "/api/search", "/api/think", "/api/inbox"):
+                             "/api/search", "/api/think", "/api/inbox",
+                             "/api/memory", "/api/daily-update"):
             return self._json(404, {"error": "Page nahi mila."})
         if not rate_ok(self.client_address[0]):
             return self._json(429, {"error": "Bahut tez bhej rahe ho, 1 minute ruko."})
@@ -861,36 +1016,52 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(200, {"item": adam_think(topic)})
         if self.path == "/api/inbox":
             return self._json(200, {"items": list(reversed(_inbox))})
+        if self.path == "/api/memory":
+            merge_memory(data.get("memory") or [])
+            text = str(data.get("text", "")).strip()
+            saved = remember(text, str(data.get("kind", "note"))[:20]) if text else None
+            if text and saved is None:
+                return self._json(400, {"error": "Ye baat memory me save nahi hogi, "
+                                        "kyunki isme password/OTP/secret jaisi cheez hai.",
+                                        "memory": list(_memory)})
+            return self._json(200, {"memory": list(_memory), "saved": saved})
+        if self.path == "/api/daily-update":
+            merge_memory(data.get("memory") or [])
+            return self._json(200, daily_update())
         message = str(data.get("message", "")).strip()
         if not message:
             return self._json(400, {"error": "Pehle kuch likho."})
         if len(message) > MAX_MESSAGE_CHARS:
             return self._json(400, {"error": "Message bahut lamba hai."})
+        merge_memory(data.get("memory") or [])
+        maybe_remember_from_message(message)
         if not daily_count_ok():
-            return self._json(429, {"error": "Aaj ki free limit khatam. Kal phir try karo, bill nahi banega."})
+            return self._json(429, {"error": "Aaj ki free limit khatam. Kal phir try karo, bill nahi banega.",
+                                    "memory": list(_memory)})
         search_results = search_duckduckgo(message) if needs_search(message) else []
         _state["count"] += 1
         if not GEMINI_API_KEY:
             if search_results:
                 return self._json(200, {"reply": "Internet search mila:\n"
                                         + format_search(search_results),
-                                        "demo": True, "sources": search_results})
+                                        "demo": True, "sources": search_results, "memory": list(_memory)})
             return self._json(200, {"reply":
                 "DEMO mode: tumne likha — " + message +
                 "\n\nAbhi Gemini API key nahi lagi hai, isliye asli AI jawab nahi aaya. "
                 "Key server ki secret setting me lagte hi main sach me jawab dunga.",
-                "demo": True})
+                "demo": True, "memory": list(_memory)})
         try:
             reply = call_gemini(message, data.get("history") or [],
                                 str(data.get("agent", "general")),
                                 str(data.get("agent_prompt", ""))[:500],
-                                extra_context=format_search(search_results))
+                                extra_context=format_search(search_results), memory=list(_memory))
         except urllib.error.HTTPError as e:
             return self._json(502, {"error": f"Gemini ne mana kiya (code {e.code}). Key ya free limit check karo."})
         except Exception:
             return self._json(502, {"error": "Gemini se jawab nahi aaya. Thodi der baad try karo."})
         self._json(200, {"reply": reply or "Jawab khaali aaya, dobara try karo.",
-                         "demo": False, "sources": search_results})
+                         "demo": False, "sources": search_results,
+                         "memory": list(_memory)})
 
     def log_message(self, *args):
         pass
