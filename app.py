@@ -408,8 +408,9 @@ def record_conversation(agent, user, reply=""):
     return item
 
 
-def conversation_context(limit=12, include_unanswered=False):
-    """Adam/Maki ko pichli baatein yaad rahein, isliye recent turns jate hain.
+def conversation_context(limit=30, include_unanswered=False):
+    """Poori room conversation ka context HAR agent ke prompt me jata hai,
+    taaki Visal ne kisi se bhi jo baat ki ho, sab AI ko samajh aaye.
     Maki bridge me pending sawaal bhi context me jata hai."""
     if not _conversation:
         return ""
@@ -421,8 +422,50 @@ def conversation_context(limit=12, include_unanswered=False):
                      f"kaha: {turn['user']}")
         lines.append(f"  {turn['agent_label']} ka jawab: "
                      f"{turn['reply'] or '(jawab abhi baaki hai)'}")
-    return (" Room/chat me hui pichli baatein (Maki poochhe to yahi batao, "
-            "isse aage kahani mat banao):\n" + "\n".join(lines))
+    return (" Room me hui saari pichli baatein — ye context team ke har "
+            "agent ko milta hai, taaki Visal ki har baat sab ko samajh aaye. "
+            "Isi ko sach mano, isse aage kahani mat banao:\n"
+            + "\n".join(lines))
+
+
+# --- Naam pehchano: Visal jiska naam le, wohi agent pehle jawab de.
+# "Thumbnail, cover banao" / "Editor bhai suno" / "माकी तुम बोलो" —
+# sabse pehle aaya naam jeet-ta hai. Roman + Devanagari dono, kyunki
+# mic kabhi "Maki" ko "मां की" likh deta hai.
+_AGENT_NAME_ALIASES = [
+    ("upload_manager", ["upload manager", "अपलोड मैनेजर"]),
+    ("general", ["adam", "आदम", "एडम"]),
+    ("maki", ["maki", "माकी", "मांकी", "मां की तुम", "माँ की तुम"]),
+    ("instagram", ["instagram", "insta", "इंस्टाग्राम", "इन्स्टाग्राम"]),
+    ("youtube", ["youtube", "you tube", "yt", "यूट्यूब"]),
+    ("thumbnail", ["thumbnail", "thumb nail", "थंबनेल", "थम्बनेल"]),
+    ("editor", ["editor", "editing", "एडिटर", "एडिटिंग"]),
+    ("story", ["story agent", "story wale", "स्टोरी एजेंट"]),
+    ("clipping", ["clipping", "clip agent", "क्लिपिंग"]),
+    ("freelance", ["freelance", "फ्रीलांस", "फ्रीलान्स"]),
+    ("trading", ["trading", "ट्रेडिंग"]),
+    ("audience", ["audience", "ऑडियंस", "ऑडियन्स"]),
+    ("trend", ["trend agent", "trend wale", "trend scout", "ट्रेंड एजेंट"]),
+    ("scene", ["scene agent", "scene wale", "सीन एजेंट"]),
+    ("upload", ["upload agent", "upload wale", "अपलोड एजेंट"]),
+]
+
+
+def detect_named_agent(message):
+    """Message me sabse pehle jiska naam aaya, us agent ka id do, warna None.
+    Adam ke khud banaye custom agents ke naam bhi pehchane jate hain."""
+    low = " " + re.sub(r"\s+", " ", str(message or "").lower()) + " "
+    best, best_at = None, None
+    pairs = list(_AGENT_NAME_ALIASES)
+    for name in _created_agents:
+        pairs.append(("custom:" + name, [name.lower()]))
+    for agent, aliases in pairs:
+        for alias in aliases:
+            m = re.search(r"(?<![a-z0-9])" + re.escape(alias) +
+                          r"(?![a-z0-9])", low)
+            if m and (best_at is None or m.start() < best_at):
+                best, best_at = agent, m.start()
+    return best
 
 
 # --- Maki bridge: asli Maki room me live voice participant nahi ban sakti,
@@ -1009,7 +1052,8 @@ def team_discussion(topic=""):
             "Views, paisa, orders ya kamai ka koi number mat banao — "
             "confirm nahi hai to number bilkul nahi. Upload/post ho gaya "
             "mat bolo, approval Visal dega. 'Maki sambhal legi' jaisi "
-            "taalna wali baat kabhi mat likho." + SAFETY)
+            "taalna wali baat kabhi mat likho." + SAFETY
+            + memory_context())
         prompt = (
             f"Topic: {topic}\n"
             "Isi kram me exactly 5 lines likho, har line is format me:\n"
@@ -1095,8 +1139,8 @@ small{color:#aaa}
 <textarea id="box" rows="3" placeholder="Yahan likho ya mic dabakar bolo... password/OTP kabhi mat bolna"></textarea><br><br>
 <div class="row"><button id="send">Bhejo</button>
 <button id="mic">🎤 Bolo</button></div><br>
-<button id="talk">📞 Voice Talk Shuru Karo (bolna + sunna)</button>
-<p id="vstatus"><small>Voice ke liye Chrome me kholo aur mic ki permission do.</small></p>
+<button id="talk">📞 Lagataar Bolo / Call Mode ON</button>
+<p id="vstatus"><small>Voice ke liye Chrome me kholo aur mic ki permission do. Call Mode ek baar ON karo, phir baar-baar mic tap nahi karna. Sach baat: Chrome Android ka mic kabhi khud ruk jata hai, page khula rakho, khud phir shuru hoga. Agent bolte waqt mic band rehta hai.</small></p>
 <hr><h3>📋 Aaj Ka Team Update (free)</h3>
 <button id="dailybtn">Aaj Ka Update Lo</button>
 <pre id="dout" style="white-space:pre-wrap;background:#1c1c1c;padding:12px;border-radius:12px"></pre>
@@ -1188,6 +1232,25 @@ const vstatus=document.getElementById('vstatus'),micBtn=document.getElementById(
  talkBtn=document.getElementById('talk');
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 let talkMode=false,rec=null,listening=false,speaking=false;
+// Lagataar mic: interim+final jodo, 3s chuppi par poori baat bhejo,
+// recognition ruk jaye to buffer rakhe khud restart karo.
+let heardFinal='',heardInterim='',silenceTimer=null,restartTimer=null;
+let wantListen=false,sendingVoice=false,lastSpoken='',lastSpokenAt=0,recFails=0;
+const SILENCE_MS=3000;
+function normText(t){return String(t||'').toLowerCase().replace(/[^a-z0-9\\u0900-\\u097f ]/g,' ').replace(/\\s+/g,' ').trim();}
+function isEcho(text){const t=normText(text),sp=normText(lastSpoken);
+ return t.length>8&&sp&&Date.now()-lastSpokenAt<20000&&(sp.includes(t)||t.includes(sp.slice(0,60)));}
+function heardText(){return (heardFinal+' '+heardInterim).replace(/\\s+/g,' ').trim();}
+function resetMicUI(){listening=false;micBtn.classList.remove('listening');micBtn.textContent='🎤 Bolo';}
+function pauseListen(){wantListen=false;clearTimeout(silenceTimer);clearTimeout(restartTimer);
+ if(rec&&listening){try{rec.abort();}catch(e){}}resetMicUI();}
+function scheduleRestart(ms){clearTimeout(restartTimer);
+ restartTimer=setTimeout(()=>{if((talkMode||wantListen)&&!speaking&&!sendingVoice)startListen();},ms||500);}
+function armSilence(){clearTimeout(silenceTimer);silenceTimer=setTimeout(flushUtterance,SILENCE_MS);}
+function flushUtterance(){const text=heardText();heardFinal='';heardInterim='';clearTimeout(silenceTimer);
+ if(!text||text.length<3||isEcho(text)){if(talkMode||wantListen)scheduleRestart(400);return;}
+ sendingVoice=true;pauseListen();box.value='';
+ Promise.resolve(sendMessage(text,true)).finally(()=>{sendingVoice=false;if(talkMode)scheduleRestart(700);});}
 function setStatus(t){vstatus.textContent=t;}
 // --- Har agent ki alag awaaz: pitch + speed (+ alag system voice agar mile) ---
 const AGENT_VOICES={maki:{pitch:1.28,rate:0.97,voice_index:1},general:{pitch:0.82,rate:0.94,voice_index:0},instagram:{pitch:1.38,rate:1.09,voice_index:2},youtube:{pitch:1.04,rate:1.13,voice_index:3},thumbnail:{pitch:1.52,rate:1.04,voice_index:4},story:{pitch:0.94,rate:0.88,voice_index:5},clipping:{pitch:1.16,rate:1.19,voice_index:6},freelance:{pitch:0.90,rate:1.00,voice_index:7},trading:{pitch:0.72,rate:0.91,voice_index:8},audience:{pitch:1.21,rate:1.02,voice_index:9},upload:{pitch:1.00,rate:0.85,voice_index:10},trend:{pitch:1.44,rate:1.16,voice_index:11},scene:{pitch:0.78,rate:0.82,voice_index:12},editor:{pitch:1.11,rate:1.23,voice_index:13},upload_manager:{pitch:0.86,rate:0.90,voice_index:14}};
@@ -1210,67 +1273,61 @@ function hindiVoice(agent){
 if('speechSynthesis' in window)speechSynthesis.onvoiceschanged=()=>{};
 function speak(text,done,agent){
  agent=agent||document.getElementById('agent').value;
- if(!('speechSynthesis' in window)){if(done)done();return;}
- speechSynthesis.cancel();
+ pauseListen();lastSpoken=text;lastSpokenAt=Date.now();
+ if(!('speechSynthesis' in window)){speaking=false;if(done)done();if(talkMode)scheduleRestart(700);return;}
  const clean=text.replace(/[*#_`>]/g,'').slice(0,600);
  const u=new SpeechSynthesisUtterance(clean);
  const vp=voiceProfile(agent);
  u.lang='hi-IN'; const v=hindiVoice(agent); if(v)u.voice=v;
  u.pitch=vp.pitch; u.rate=vp.rate;
  speaking=true; setStatus('🔊 Agent bol raha hai...');
- u.onend=u.onerror=()=>{speaking=false;
-  if(talkMode){setStatus('🎤 Sun raha hoon, bolo...');startListen();}
-  else setStatus('Voice band hai. Bolo dabao ya Voice Talk shuru karo.');
+ const finishSpeak=()=>{speaking=false;lastSpokenAt=Date.now();
+  if(talkMode){setStatus('📞 Call Mode ON — sun raha hoon, bolo');scheduleRestart(700);}
+  else setStatus('Voice band hai. Bolo dabao ya Call Mode ON karo.');
   if(done)done();};
+ u.onend=u.onerror=finishSpeak;
+ setTimeout(()=>{if(speaking)finishSpeak();},Math.min(30000,4000+clean.length*110));
  speechSynthesis.speak(u);
 }
 function startListen(){
- if(!SR){setStatus('Is browser me voice nahi chalegi. Chrome me kholo.');return;}
- if(listening||speaking)return;
- rec=new SR(); rec.lang='hi-IN'; rec.interimResults=true; rec.continuous=false;
- let finalText='';
- rec.onresult=e=>{
-  let interim='';
-  for(const res of e.results){
-   if(res.isFinal)finalText+=res[0].transcript; else interim+=res[0].transcript;
-  }
-  box.value=(finalText+interim).trim();
- };
- rec.onerror=e=>{
-  listening=false; micBtn.classList.remove('listening'); micBtn.textContent='🎤 Bolo';
-  if(e.error==='not-allowed')setStatus('Mic ki permission nahi mili. Browser setting me mic allow karo.');
-  else if(e.error==='no-speech'&&talkMode){setStatus('Awaaz nahi aayi, phir sun raha hoon...');setTimeout(startListen,600);}
-  else setStatus('Voice me dikkat: '+e.error+'. Dobara try karo.');
- };
- rec.onend=()=>{
-  listening=false; micBtn.classList.remove('listening'); micBtn.textContent='🎤 Bolo';
-  const text=finalText.trim()||box.value.trim();
-  if(text){box.value='';sendMessage(text,true);}
-  else if(talkMode&&!speaking)setTimeout(startListen,600);
- };
- listening=true; micBtn.classList.add('listening'); micBtn.textContent='⏹️ Ruko';
- setStatus('🎤 Sun raha hoon, Hindi me bolo...');
- try{rec.start();}catch(e){listening=false;}
+ if(!SR){setStatus('Is browser me voice nahi chalegi. Chrome me kholo.');talkMode=false;syncTalkBtn();return;}
+ if(listening||speaking||sendingVoice)return;
+ wantListen=true;
+ rec=new SR();rec.lang='hi-IN';rec.interimResults=true;rec.continuous=true;rec.maxAlternatives=1;
+ rec.onresult=e=>{recFails=0;
+  for(let i=e.resultIndex;i<e.results.length;i++){const res=e.results[i];
+   if(res.isFinal){heardFinal+=' '+res[0].transcript;heardInterim='';}
+   else heardInterim=res[0].transcript;}
+  box.value=heardText();if(heardText())armSilence();};
+ rec.onerror=e=>{resetMicUI();
+  if(e.error==='not-allowed'||e.error==='service-not-allowed'){talkMode=false;wantListen=false;syncTalkBtn();
+   setStatus('Mic ki permission nahi mili. Browser setting me mic allow karo.');return;}
+  if((talkMode||wantListen)&&!speaking&&!sendingVoice){recFails++;scheduleRestart(Math.min(3000,500*recFails));}};
+ rec.onend=()=>{resetMicUI();
+  if((talkMode||wantListen)&&!speaking&&!sendingVoice)scheduleRestart(400);};
+ listening=true;micBtn.classList.add('listening');micBtn.textContent='⏹️ Ruko (bhej do)';
+ setStatus(talkMode?'📞 Call Mode ON — sun raha hoon, aaram se poori baat bolo...':'🎤 Sun raha hoon, aaram se poori baat bolo...');
+ try{rec.start();}catch(e){resetMicUI();scheduleRestart(600);}
 }
-function stopListen(){if(rec&&listening){try{rec.stop();}catch(e){}}}
-micBtn.onclick=()=>{ if(listening)stopListen(); else {talkMode=false;talkBtn.classList.remove('on');talkBtn.textContent='📞 Voice Talk Shuru Karo (bolna + sunna)';startListen();} };
-talkBtn.onclick=()=>{
- talkMode=!talkMode;
- talkBtn.classList.toggle('on',talkMode);
- talkBtn.textContent=talkMode?'⏹️ Voice Talk Band Karo':'📞 Voice Talk Shuru Karo (bolna + sunna)';
- if(talkMode){setStatus('Voice Talk on hai. Bolo, jawab awaaz me milega.');startListen();}
- else{stopListen();if('speechSynthesis' in window)speechSynthesis.cancel();speaking=false;setStatus('Voice Talk band ho gaya.');}
-};
+function stopListen(){wantListen=false;clearTimeout(restartTimer);
+ if(heardText()){flushUtterance();return;}pauseListen();}
+function syncTalkBtn(){talkBtn.classList.toggle('on',talkMode);
+ talkBtn.textContent=talkMode?'⏹️ Call Mode OFF (band karo)':'📞 Lagataar Bolo / Call Mode ON';}
+micBtn.onclick=()=>{if(listening||heardText())stopListen();else{talkMode=false;syncTalkBtn();startListen();}};
+talkBtn.onclick=()=>{talkMode=!talkMode;syncTalkBtn();
+ if(talkMode){setStatus('📞 Call Mode ON — bolo, jawab ke baad mic khud sunne lagega.');startListen();}
+ else{wantListen=false;heardFinal='';heardInterim='';pauseListen();
+  if('speechSynthesis' in window)speechSynthesis.cancel();speaking=false;setStatus('📞 Call Mode band ho gaya.');}};
 async function sendMessage(message,fromVoice){
- const agent=document.getElementById('agent').value;
+ let agent=document.getElementById('agent').value;
  add(message,'me');
  setStatus('Soch raha hoon...');
- let reply;
+ let reply;let d={};
  try{
   const r=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},
-   body:JSON.stringify({message,history,memory:adamMemory,conversation:adamConversation,custom_agents:Object.keys(customAgents).map(n=>({name:n,role:customAgents[n],emoji:(cloudAgentMeta[n]||{}).emoji,voice:(cloudAgentMeta[n]||{}).voice})),agent:agent,agent_prompt:customPrompt(),
+   body:JSON.stringify({message,history,memory:adamMemory,conversation:adamConversation,custom_agents:Object.keys(customAgents).map(n=>({name:n,role:customAgents[n],emoji:(cloudAgentMeta[n]||{}).emoji,voice:(cloudAgentMeta[n]||{}).voice})),agent:agent,route_by_name:true,agent_prompt:customPrompt(),
     password:document.getElementById('pw').value})});
-  const d=await r.json();
+  d=await r.json();
   reply=d.reply||d.error||'Kuch gadbad hui.';saveMemory(d.memory);saveConversation(d.conversation);
   const made=applyCreatedAgents(d.custom_agents);
   if(d.created_agent){document.getElementById('agent').value='custom:'+d.created_agent.name;
@@ -1279,7 +1336,12 @@ async function sendMessage(message,fromVoice){
  add(reply,'ai');
  history.push({role:'user',text:message},{role:'model',text:reply});
  history=history.slice(-12);
- if(fromVoice||talkMode)speak(reply,null,agent);
+ if(d.routed_agent&&d.routed_agent!==agent){agent=d.routed_agent;
+  const sel=document.getElementById('agent');
+  if(sel.querySelector('option[value="'+agent+'"]'))sel.value=agent;
+  setStatus('🎯 Naam suna — '+(d.agent_label||agent)+' pehle jawab dega.');}
+ if(agent==='maki'&&(fromVoice||talkMode))setStatus('🌸 Sawaal Maki ko gaya, jawab room me aayega.');
+ else if(fromVoice||talkMode)speak(reply,null,agent);
  else setStatus('Jawab aa gaya.');
 }
 document.getElementById('send').onclick=()=>{
@@ -1341,6 +1403,7 @@ document.getElementById('vrender').onclick=async()=>{
  out.textContent='Draft video download ho gaya. Ye caption-card draft hai, asli clip lagne par final banega.';
 };
 </script></main></body></html>"""
+
 
 ROOM_PAGE = """<!doctype html>
 <html lang="hi"><head><meta charset="utf-8">
@@ -1429,12 +1492,13 @@ textarea{width:100%;box-sizing:border-box;padding:11px;border-radius:10px;font-s
 </div>
 <div class="controls">
 <button id="mic">🎤 Bolo</button>
-<button id="talk">📞 Voice Talk</button>
+<button id="talk">📞 Lagataar Bolo / Call Mode ON</button>
 <button id="callmaki" style="background:#d6336c;color:#fff">🌸 Maki ko Bulao</button>
 <button id="updateall" style="background:#7a4fd0;color:#fff">📋 Sabse Update Lo</button>
 <button id="discuss" style="background:#e8590c;color:#fff">🗣️ Team Discussion</button>
 </div>
 <p id="status"><small>Voice ke liye Chrome + mic permission chahiye. Password/OTP kabhi mat bolna.</small></p>
+<p><small>📞 <b>Call Mode:</b> ek baar ON karo, phir baar-baar mic tap nahi karna — bolo, agent jawab dega, phir mic khud sunne lagega. Jiska naam loge (Adam, Thumbnail, Editor, Maki...) wohi pehle jawab dega, aur tumhari saari baatein saare agents ko samajh aati hain. <b>Sach baat:</b> Chrome Android ka mic kabhi-kabhi khud ruk jata hai — page khula aur screen on rakho, mic khud phir shuru ho jayega. Agent bolte waqt mic band rehta hai (uski awaaz wapas mic me na jaye), isliye beech me tok nahi sakte. Aas-paas ki awaaz bhi kabhi sun sakta hai, isliye shant jagah best hai.</small></p>
 <textarea id="box" rows="2" placeholder="Ya yahan likhkar agent ko bhejo..."></textarea><br><br>
 <button id="send" style="width:100%">Agent ko Bhejo</button><br><br>
 <div id="log"></div>
@@ -1549,6 +1613,38 @@ $('join').onclick=()=>{
 // --- Agent voice: Hindi STT + TTS, jawab room chat me bhi ---
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 let talkMode=false,rec=null,listening=false,speaking=false;
+// --- Lagataar mic (Call Mode): ek baar ON, phir bina tap baat chalti rahe.
+// Chhoti chuppi par mic band nahi hota: interim+final jodkar, 3 second
+// chuppi ke baad poori baat ek saath jaati hai. Recognition khud ruk jaye
+// to khud restart hota hai, buffer bhi nahi khota.
+let heardFinal='',heardInterim='',silenceTimer=null,restartTimer=null;
+let wantListen=false,sendingVoice=false,lastSpoken='',lastSpokenAt=0,recFails=0;
+const SILENCE_MS=3000;
+function normText(t){return String(t||'').toLowerCase().replace(/[^a-z0-9\\u0900-\\u097f ]/g,' ').replace(/\\s+/g,' ').trim();}
+function isEcho(text){ // agent ki apni awaaz mic me wapas aayi ho to ignore
+ const t=normText(text),sp=normText(lastSpoken);
+ return t.length>8&&sp&&Date.now()-lastSpokenAt<20000&&(sp.includes(t)||t.includes(sp.slice(0,60)));}
+function heardText(){return (heardFinal+' '+heardInterim).replace(/\\s+/g,' ').trim();}
+function resetMicUI(){listening=false;$('mic').classList.remove('listening');
+ $('mic').textContent='🎤 Bolo';setTile('','',null);
+ const b=document.querySelector('.tile.boss');if(b)b.classList.remove('listening');
+ $('st-visal').textContent='🟢 Meeting me hai';}
+function pauseListen(){ // agent bolte waqt sunna band (echo rokne ke liye)
+ wantListen=false;clearTimeout(silenceTimer);clearTimeout(restartTimer);
+ if(rec&&listening){try{rec.abort();}catch(e){}}
+ resetMicUI();}
+function scheduleRestart(ms){clearTimeout(restartTimer);
+ restartTimer=setTimeout(()=>{if((talkMode||wantListen)&&!speaking&&!sendingVoice)startListen();},ms||500);}
+function armSilence(){clearTimeout(silenceTimer);
+ silenceTimer=setTimeout(flushUtterance,SILENCE_MS);}
+function flushUtterance(){
+ const text=heardText();heardFinal='';heardInterim='';clearTimeout(silenceTimer);
+ if(!text||text.length<3||isEcho(text)){ // background ki halki awaaz ignore
+  if(talkMode||wantListen)scheduleRestart(400);return;}
+ sendingVoice=true;pauseListen();box.value='';
+ setStatus('🎤 Suna: "'+text.slice(0,80)+'" — jawab aa raha hai...');
+ Promise.resolve(sendAgent(text)).finally(()=>{sendingVoice=false;
+  if(talkMode)scheduleRestart(700);});}
 // --- Har agent ki alag awaaz: pitch + speed (+ alag system voice agar mile) ---
 const AGENT_VOICES={maki:{pitch:1.28,rate:0.97,voice_index:1},general:{pitch:0.82,rate:0.94,voice_index:0},instagram:{pitch:1.38,rate:1.09,voice_index:2},youtube:{pitch:1.04,rate:1.13,voice_index:3},thumbnail:{pitch:1.52,rate:1.04,voice_index:4},story:{pitch:0.94,rate:0.88,voice_index:5},clipping:{pitch:1.16,rate:1.19,voice_index:6},freelance:{pitch:0.90,rate:1.00,voice_index:7},trading:{pitch:0.72,rate:0.91,voice_index:8},audience:{pitch:1.21,rate:1.02,voice_index:9},upload:{pitch:1.00,rate:0.85,voice_index:10},trend:{pitch:1.44,rate:1.16,voice_index:11},scene:{pitch:0.78,rate:0.82,voice_index:12},editor:{pitch:1.11,rate:1.23,voice_index:13},upload_manager:{pitch:0.86,rate:0.90,voice_index:14}};
 function voiceProfile(agent){
@@ -1569,11 +1665,14 @@ function hindiVoice(agent){
 }
 if('speechSynthesis' in window)speechSynthesis.onvoiceschanged=()=>{};
 function speak(text,agent,done){
+ pauseListen(); // bolte waqt mic band, awaaz wapas mic me nahi jayegi
+ lastSpoken=text;lastSpokenAt=Date.now();
  let finished=false;
  const finish=()=>{if(finished)return;finished=true;speaking=false;setTile(agent,'','🟢 Ready');
-  if(done){done();return;}
-  if(talkMode){setStatus('🎤 Sun raha hoon, bolo...');startListen();}
-  else setStatus('Agent ka jawab ho gaya.');};
+  lastSpokenAt=Date.now();
+  if(done)done();
+  if(talkMode){setStatus('📞 Call Mode ON — sun raha hoon, bolo (band karne ke liye Call Mode OFF dabao)');scheduleRestart(700);}
+  else if(!done)setStatus('Agent ka jawab ho gaya.');};
  if(!('speechSynthesis' in window)){finish();return;}
  const clean=text.replace(/[*#_`>]/g,'').slice(0,600);
  const u=new SpeechSynthesisUtterance(clean);
@@ -1597,41 +1696,54 @@ function speak(text,agent,done){
  try{speechSynthesis.resume();}catch(e){}
 }
 function startListen(){
- if(!SR){setStatus('Is browser me voice nahi chalegi. Chrome me kholo.');return;}
- if(listening||speaking)return;
- rec=new SR();rec.lang='hi-IN';rec.interimResults=true;rec.continuous=false;
- let finalText='';
- rec.onresult=e=>{let interim='';
-  for(const res of e.results){if(res.isFinal)finalText+=res[0].transcript;else interim+=res[0].transcript;}
-  box.value=(finalText+interim).trim();};
- const resetMic=()=>{listening=false;$('mic').classList.remove('listening');
-  $('mic').textContent='🎤 Bolo';setTile('','',null);
-  document.querySelector('.tile.boss').classList.remove('listening');
-  $('st-visal').textContent='🟢 Meeting me hai';};
- rec.onerror=e=>{resetMic();
-  if(e.error==='not-allowed')setStatus('Mic permission nahi mili. Browser setting me mic allow karo.');
-  else if(e.error==='no-speech'&&talkMode)setTimeout(startListen,600);
-  else setStatus('Voice me dikkat: '+e.error);};
- rec.onend=()=>{resetMic();
-  const text=finalText.trim()||box.value.trim();
-  if(text){box.value='';sendAgent(text);}
-  else if(talkMode&&!speaking)setTimeout(startListen,600);};
- listening=true;$('mic').classList.add('listening');$('mic').textContent='⏹️ Ruko';
+ if(!SR){setStatus('Is browser me voice nahi chalegi. Chrome me kholo.');talkMode=false;return;}
+ if(listening||speaking||sendingVoice)return;
+ wantListen=true;
+ rec=new SR();rec.lang='hi-IN';rec.interimResults=true;rec.continuous=true;
+ rec.maxAlternatives=1;
+ rec.onresult=e=>{recFails=0;
+  for(let i=e.resultIndex;i<e.results.length;i++){
+   const res=e.results[i];
+   if(res.isFinal){heardFinal+=' '+res[0].transcript;heardInterim='';}
+   else heardInterim=res[0].transcript;}
+  box.value=heardText();
+  if(heardText())armSilence();}; // chhoti chuppi par band nahi, 3s baad bhejo
+ rec.onerror=e=>{
+  const wasListening=listening;resetMicUI();
+  if(e.error==='not-allowed'||e.error==='service-not-allowed'){
+   talkMode=false;wantListen=false;syncTalkBtn();
+   setStatus('Mic permission nahi mili. Browser setting me mic allow karo.');return;}
+  // no-speech/aborted/network: buffer rakho, khud restart karo
+  if((talkMode||wantListen)&&!speaking&&!sendingVoice){
+   recFails++;scheduleRestart(Math.min(3000,500*recFails));}};
+ rec.onend=()=>{resetMicUI();
+  // Chrome khud ruk gaya ho to baat khoye bina phir sunna shuru karo;
+  // bhejna silence timer / Ruko button se hoga, aadhi baat nahi jayegi.
+  if((talkMode||wantListen)&&!speaking&&!sendingVoice)scheduleRestart(400);};
+ listening=true;$('mic').classList.add('listening');$('mic').textContent='⏹️ Ruko (bhej do)';
  document.querySelector('.tile.boss').classList.add('listening');
  $('st-visal').textContent='🎤 Bol raha hai';
- setStatus('🎤 Sun raha hoon, Hindi me bolo...');
- try{rec.start();}catch(e){resetMic();}
+ setStatus(talkMode?'📞 Call Mode ON — sun raha hoon, aaram se poori baat bolo...':'🎤 Sun raha hoon, aaram se poori baat bolo, chup hote hi bhej dunga...');
+ try{rec.start();}catch(e){resetMicUI();scheduleRestart(600);}
 }
-function stopListen(){if(rec&&listening){try{rec.stop();}catch(e){}}}
-$('mic').onclick=()=>{if(listening)stopListen();else{talkMode=false;$('talk').classList.remove('on');$('talk').textContent='📞 Voice Talk';startListen();}};
-$('talk').onclick=()=>{talkMode=!talkMode;$('talk').classList.toggle('on',talkMode);
- $('talk').textContent=talkMode?'⏹️ Voice Talk Band':'📞 Voice Talk';
- if(talkMode)startListen();else{stopListen();if('speechSynthesis' in window)speechSynthesis.cancel();speaking=false;clearTiles('speaking');setStatus('Voice Talk band.');}};
+function stopListen(){ // Ruko = jo bola hai woh bhej do
+ wantListen=false;clearTimeout(restartTimer);
+ if(heardText()){flushUtterance();return;}
+ pauseListen();}
+function syncTalkBtn(){$('talk').classList.toggle('on',talkMode);
+ $('talk').textContent=talkMode?'⏹️ Call Mode OFF (band karo)':'📞 Lagataar Bolo / Call Mode ON';}
+$('mic').onclick=()=>{if(listening||heardText())stopListen();
+ else{talkMode=false;syncTalkBtn();startListen();}};
+$('talk').onclick=()=>{talkMode=!talkMode;syncTalkBtn();
+ if(talkMode){setStatus('📞 Call Mode ON — bolo, jawab ke baad mic khud sunne lagega.');startListen();}
+ else{wantListen=false;heardFinal='';heardInterim='';pauseListen();
+  if('speechSynthesis' in window)speechSynthesis.cancel();speaking=false;
+  clearTiles('speaking');setStatus('📞 Call Mode band ho gaya.');}};
 function sendAgent(message,agentOverride){
  const agent0=agentOverride||$('agent').value;
  if(agent0==='maki'){selectTile('maki',false);return askMaki(message);}
  return new Promise(async resolve=>{
- const agent=agentOverride||$('agent').value;
+ let agent=agentOverride||$('agent').value;
  if(agentOverride)selectTile(agent,false);
  const opt=$('agent').querySelector('option[value="'+agent+'"]');
  const agentName=opt?opt.textContent:agent;
@@ -1641,16 +1753,24 @@ function sendAgent(message,agentOverride){
  try{
   const r=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},
    body:JSON.stringify({message,history,memory:adamMemory,conversation:adamConversation,custom_agents:Object.keys(customAgents).map(n=>({name:n,role:customAgents[n],emoji:(cloudAgentMeta[n]||{}).emoji,voice:(cloudAgentMeta[n]||{}).voice})),agent:agent,
+    route_by_name:!agentOverride,
     agent_prompt:agent.startsWith('custom:')?(customAgents[agent.slice(7)]||''):''})});
   const d=await r.json();reply=d.reply||d.error||'Kuch gadbad hui.';saveMemory(d.memory);saveConversation(d.conversation);
+  if(d.routed_agent&&d.routed_agent!==agent){agent=d.routed_agent;selectTile(agent,false);
+   setStatus('🎯 Naam suna — '+(d.agent_label||agent)+' pehle jawab dega.');}
+  if(d.maki_queue)saveMakiQueue(d.maki_queue);
   applyCreatedAgents(d.custom_agents);
   if(d.created_agent){selectTile('custom:'+d.created_agent.name,false);
    setStatus('⭐ Adam ne naya agent bana diya: '+d.created_agent.name+' — tile jud gaya, awaaz alag hai.');}
  }catch(e){reply='Server se jawab nahi aaya. Net check karo.';}
- add(agentName+': '+reply,'ai');
+ const finalOpt=$('agent').querySelector('option[value="'+agent+'"]');
+ add((finalOpt?finalOpt.textContent:agentName)+': '+reply,'ai');
  history.push({role:'user',text:message},{role:'model',text:reply});
  history=history.slice(-12);
  if(api){try{api.executeCommand('sendChatMessage','🤖 '+agentName+': '+reply.slice(0,500));}catch(e){}}
+ if(agent==='maki'){ // placeholder awaaz me nahi, asli jawab polling se bolega
+  setStatus('🌸 Sawaal Maki ko gaya. Jawab aate hi yahi awaaz me sunega.');
+  setTimeout(pollMaki,2000);resolve();return;}
  speak(reply,agent,resolve);
  });
 }
@@ -1910,7 +2030,7 @@ class Handler(BaseHTTPRequestHandler):
             self._json(200, {"ok": True, "demo": not bool(GEMINI_API_KEY),
                              "model": GEMINI_MODEL, "agents": sorted(AGENTS),
                              "ffmpeg": bool(shutil.which("ffmpeg")),
-                             "voice": "browser-hi-IN", "group_room": "/room", "intro": "/intro (galaxy voice calibration, PC control nahi)",
+                             "voice": "browser-hi-IN continuous call-mode (mic khula, jawab ke baad khud sunta hai; agent bolte waqt mic band)", "group_room": "/room", "intro": "/intro (galaxy voice calibration, PC control nahi)",
                              "meeting": "team-update (Visal,Maki,Adam,Instagram,YouTube,Thumbnail,Editor tiles)",
                              "search": "duckduckgo+bing-free",
                              "autonomous": "half (sujhav only, approval bina upload nahi)",
@@ -2092,6 +2212,14 @@ class Handler(BaseHTTPRequestHandler):
         merge_memory(data.get("memory") or [])
         merge_conversation(data.get("conversation") or [])
         merge_created_agents(data.get("custom_agents") or [])
+        # Naam pehchano: Visal ne jiska naam liya, wohi pehle jawab dega.
+        # Update-all jaise fixed-order kaam me client route_by_name band
+        # bhejta hai, taaki kram na toote.
+        routed_agent = None
+        if data.get("route_by_name", True):
+            named = detect_named_agent(message)
+            if named and named != agent:
+                routed_agent, agent = named, named
         if agent == "maki":
             # Maki tile = asli Maki ko sawaal, Gemini tile wala nakli jawab nahi.
             queued = queue_maki_question(message)
@@ -2108,6 +2236,8 @@ class Handler(BaseHTTPRequestHandler):
                 "der lagegi — Maki ka jawab aate hi yahi, meri awaaz me, "
                 "sunai dega. Tab tak Adam aur team se kaam chalao.",
                 "demo": False, "queued": queued,
+                "routed_agent": routed_agent or "maki",
+                "agent_label": "Maki",
                 "memory": list(_memory),
                 "conversation": list(_conversation[-50:]),
                 "maki_queue": list(_maki_queue),
@@ -2123,6 +2253,10 @@ class Handler(BaseHTTPRequestHandler):
             payload["memory"] = list(_memory)
             payload["conversation"] = list(_conversation[-50:])
             payload["custom_agents"] = list(_created_agents.values())
+            payload["routed_agent"] = routed_agent
+            payload["agent"] = agent
+            payload["agent_label"] = AGENT_LABELS.get(
+                agent, agent.removeprefix("custom:"))
             return self._json(code, payload)
 
         made = maybe_create_agent_from_message(
