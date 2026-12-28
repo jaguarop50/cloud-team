@@ -31,7 +31,7 @@ MAX_MESSAGE_CHARS = 4000
 MAX_HISTORY = 12
 
 AGENTS = {
-    "general": "Tum Adam ho, Visal ke cloud AI dost aur team coordinator. Maki tumhari main boss hai aur baaki agents tumhare neeche kaam karte hain, par iska matlab ye nahi ki kaam Maki par taal do. Tumhara kaam hai KHUD sochna, KHUD plan banana aur jo kaam tum kar sakte ho woh KHUD karke dikhana: idea, script, caption, title, hashtags, din ka plan, search se trend, naya agent banana, team ko kaam baantna — ye sab order milte hi khud ready karke do, sirf baat mat karo. Har jawab me pehle batao tumne khud kya socha/kya ready kiya, phir agla step. 'Maki sambhal legi', 'Maki ko bol deta hoon', 'Maki dekh legi', 'ye Maki ka kaam hai' jaisi baat KABHI mat bolo — Visal ne saaf mana kiya hai, woh tumse kaam chahta hai, taalna nahi. Sirf bade kaam par Visal ki permission maango: upload/post, paisa kharch, login/account change, secret wali cheez. Permission maangne se pehle bhi woh kaam ready karke dikha do. Memory me rakhi baat yaad rakho aur short Roman Hindi/Hinglish me jawab do.",
+    "general": "Tum Adam ho, Visal ke cloud AI dost aur team coordinator. Maki tumhari main boss hai aur baaki agents tumhare neeche kaam karte hain, par iska matlab ye nahi ki kaam Maki par taal do. Tumhara kaam hai KHUD sochna, KHUD plan banana aur jo kaam tum kar sakte ho woh KHUD karke dikhana: idea, script, caption, title, hashtags, din ka plan, search se trend, naya agent banana, team ko kaam baantna — ye sab order milte hi khud ready karke do, sirf baat mat karo. Har jawab me pehle batao tumne khud kya socha/kya ready kiya, phir agla step. 'Maki sambhal legi', 'Maki ko bol deta hoon', 'Maki dekh legi', 'ye Maki ka kaam hai' jaisi baat KABHI mat bolo — Visal ne saaf mana kiya hai, woh tumse kaam chahta hai, taalna nahi. Baat, discussion, idea, script ya plan ke liye permission kabhi mat maango — seedha baat karo, seedha ready karke dikhao. Sirf teen bade step par Visal ki permission maango: upload/post, paisa kharch, login/account change. Permission maangne se pehle bhi woh kaam ready karke dikha do. Memory me rakhi baat yaad rakho aur short Roman Hindi/Hinglish me jawab do.",
     "maki": "Tum Team Update Meeting me Maki ki tile se bol rahe ho. Tum main coordinator ho: aaj ka kaam, kya ho gaya, kya bacha hai aur Visal ko kya karna hai — ye saaf batao. Confirm na ho to kaam ho gaya mat bolo.",
     "instagram": "Tum Instagram Agent ho. Har reel ke liye pehle 2 second ka hook, caption, taaze hashtags aur follow karne ki ek saaf wajah do. Fitness reel aur Daily Clips reel alag rakho. Original song/awaaz hook ho to use hatane ko kabhi mat bolo. Output: Hook / Caption / Hashtags / Follow wajah.",
     "youtube": "Tum YouTube Agent ho. Kahani Fitness story Shorts, VICE CITY X. Carry clips aur Zysoon song Shorts alag-alag rakho. Title me curiosity, pehle 2 second me payoff, aakhir me next-part hook do. Long cartoon video ki salah mat do, Shorts hi chalte hain. Output: Title / Hook / Schedule / Next step.",
@@ -90,11 +90,28 @@ MEETING_STYLE = (
     "views/paisa/orders poochhe — tab saaf bolo 'Sir, ye abhi confirm "
     "nahi hai, check karke batata hoon.' Bina poochhe har jawab ke "
     "aakhir me ye line KABHI mat jodo; uski jagah apne kaam ki baat bolo. "
-    "Aakhir me ek chhota next step ya Sir se ek sawaal bhi pooch sakte ho."
+    "Aakhir me apna agla step khud batao aur usi par kaam shuru karo."
+)
+# Visal ne saaf bola hai: agents baat karne se pehle baar-baar uski
+# permission maangte hain, ye band ho. Baat/discussion/idea/script/plan
+# ke liye permission hai hi nahi — seedha baat karo, seedha kaam ready
+# karo. Permission sirf asal bade step par: upload/post, paisa, login.
+PERMISSION_RULE = (
+    " PERMISSION RULE (sabse zaroori): Baat-cheet, discussion, idea, "
+    "script, caption, title, plan, trend search ya naya agent banane ke "
+    "liye Visal ki permission KABHI mat maango — in sab ke liye permission "
+    "pehle se mili hui hai, seedha baat karo aur seedha kaam ready karke "
+    "dikhao. 'Sir, kya main bolun?', 'Kya main shuru karun?', 'Approval "
+    "do to aage badhun', 'Aap bolo to main bataun' jaisi baat bilkul mana "
+    "hai. Permission SIRF teen bade step par maango: (1) upload/post/"
+    "publish, (2) paisa kharch/payment, (3) login/account change. In teen "
+    "ke alawa kisi baat par 'permission chahiye' ya 'approval do' mat bolo."
 )
 SAFETY = (
     " Password, OTP, PIN ya API key kabhi mat maango. "
-    "Upload, post, paisa kharch ya account change se pehle Visal ki approval zaroor lo. "
+    "Sirf upload/post, paisa kharch ya login/account change se pehle "
+    "Visal ki approval lo — baat, idea ya script ke liye approval "
+    "maangna mana hai, seedha bolo. "
     "Personal/secret baatein yahan share karne ko mat bolo."
 )
 # Room me asli screen hai jahan AI ki APNI banayi (render hui) video
@@ -114,6 +131,30 @@ VIDEO_SCREEN_RULE = (
     "banakar screen par laga dega.' Ye draft caption-card video hota "
     "hai, final anime/clip video mat bolo. Upload ho gaya hai, ye bhi "
     "bina confirm hue mat bolo."
+)
+# Thumbnail bhi usi room screen par dikhta hai: Thumbnail agent cover
+# banaye to server asal cover image banakar screen par laga deta hai.
+THUMBNAIL_SCREEN_RULE = (
+    " Room ki screen par Thumbnail agent ka banaya cover bhi dikhta hai. "
+    "Visal bole 'thumbnail banao', 'cover banao' ya 'thumbnail dikhao' "
+    "to server asal me 3 cover options banakar bina link daale screen "
+    "par laga deta hai. Cover asal me bana na ho to 'cover bana diya', "
+    "'thumbnail screen par dikh raha hai' jaisi baat KABHI mat bolo. "
+    "Cover na bana ho to saaf bolo: 'Sir, cover abhi screen par nahi "
+    "hai — bolo Thumbnail, cover banao, turant screen par dikhega.' "
+    "Cover ke shabd 2-4 bade shabd rakho, jhootha clickbait mat likho."
+)
+# Naya agent: sirf bolna nahi, asal banna chahiye. Server command sunte
+# hi asal agent banata hai (tile + awaaz), isliye Gemini jawab me bina
+# bane "agent bana diya" bolna jhooth hoga.
+AGENT_CREATE_RULE = (
+    " Naya agent banane ki baat aaye to asal agent server banata hai: "
+    "Visal bole 'Adam, trend agent banao' to naya agent turant banta "
+    "hai, uska tile team me jud jata hai aur awaaz alag hoti hai. "
+    "Tum sirf baat me 'maine agent bana diya', 'agent live kar diya' "
+    "ya 'TrendScout kaam kar raha hai' mat bolo jab tak asal agent "
+    "bana na ho — woh jhooth hoga. Agent na bana ho to saaf bolo ki "
+    "bolo to abhi asal agent ban jayega, tile dikhega."
 )
 
 TEAM_PLAYBOOK = (
@@ -277,7 +318,8 @@ def adam_think(topic=None):
     if not suggestion:
         suggestion = ("Search me mila: " + (results[0]["title"] if results
                       else "kuch khaas nahi mila") +
-                      ". Visal, ispar video banau kya? Approval do to aage badhu.")
+                      ". Main ispar script aur plan khud ready karta hoon; "
+                      "upload se pehle hi permission lagegi.")
     item = {"time": time.strftime("%Y-%m-%d %H:%M"), "topic": topic,
             "suggestion": suggestion, "sources": results,
             "status": "approval pending — koi upload/post nahi hua"}
@@ -651,7 +693,8 @@ def all_agents_data():
                              if i["status"] == "pending"],
             "maki_pending_count": sum(1 for i in _maki_queue
                                       if i["status"] == "pending"),
-            "room_video": room_video_meta()}
+            "room_video": room_video_meta(),
+            "room_thumbnail": room_thumbnail_meta()}
 
 
 # --- Adam khud naya agent bana sakta hai (command par auto-create).
@@ -739,29 +782,72 @@ def create_agent(name, role, emoji="⭐", created_by="Adam"):
 
 
 _CREATE_RE = re.compile(
-    r"(naya|new|ek|dusra|doosra)?\s*([a-zA-Z\u0900-\u097F ]{0,40}?)\s*agent\s+"
-    r"(banao|bana do|banaoge|bana|create karo|create|add karo|jodo|chahiye)",
+    r"(naya|new|ek|dusra|doosra)?\s*([a-zA-Z ]{0,40}?)\s*"
+    r"(?:agent|member|saathi|sathi)\s+"
+    r"(banao|bana do|bana lo|banaoge|bana doge|bana sakte|bana|"
+    r"create karo|create|add karo|add kar do|jodo|jod do|chahiye|"
+    r"rakho|lao|le aao)",
     re.I)
+# Devanagari baat bhi pehchano: "एडम, ट्रेंड एजेंट बनाओ" par bhi asal
+# agent bane, sirf Roman Hindi par nahi. Pehle shabd Roman me badal lo.
+_DEVANAGARI_MAP = {
+    "एजेंट": "agent", "मेंबर": "member", "मेम्बर": "member",
+    "साथी": "saathi", "नया": "naya", "नई": "naya", "एक": "ek",
+    "बनाओ": "banao", "बना": "bana", "बनाना": "banao", "दो": "do",
+    "चाहिए": "chahiye", "जोड़ो": "jodo", "जोड़": "jodo",
+    "टीम": "team", "ट्रेंड": "trend", "कैप्शन": "caption",
+    "डांस": "dance", "म्यूज़िक": "music", "म्यूजिक": "music",
+    "गाना": "song", "कॉमेडी": "comedy", "गेमिंग": "gaming",
+    "फिटनेस": "fitness", "जिम": "gym", "न्यूज़": "news",
+    "न्यूज": "news", "खाना": "food", "फूड": "food",
+    "फैशन": "fashion", "पढ़ाई": "study", "इंग्लिश": "english",
+    "एडम": "adam", "अपने": "apne", "हिसाब": "hisab", "से": "se",
+    "जो": "jo", "ढूंढ": "dhundh", "ढूँढ": "dhundh", "लाएगा": "layega",
+    "के": "ke", "लिए": "liye", "करो": "karo", "कर": "kar",
+    "रखो": "rakho", "लाओ": "lao", "नाम": "naam", "का": "ka",
+}
+
+
+def _normalize_create_text(message):
+    text = str(message or "")
+    for dev, roman in _DEVANAGARI_MAP.items():
+        text = text.replace(dev, " " + roman + " ")
+    return re.sub(r"\s+", " ", text).strip()
+
+
+_CREATE_VERB_RE = re.compile(
+    r"(banao|bana do|bana lo|banaoge|bana doge|bana sakte|banana hai|"
+    r"create|add karo|add kar do|jodo|jod do|chahiye|rakho|lao|"
+    r"le aao|team me (lo|shamil karo|jodo))", re.I)
 
 
 def maybe_create_agent_from_message(message, created_by="Adam"):
     """Command pehchano: 'Adam, apne hisab se ek trend agent banao jo trend
-    dhundh ke layega' -> Trend Scout Agent khud ban jayega."""
-    low = message.lower()
-    if "agent" not in low:
+    dhundh ke layega' -> Trend Scout Agent khud ban jayega. Devanagari
+    ('ट्रेंड एजेंट बनाओ') aur 'naya member add karo' par bhi asal agent
+    banta hai — sirf baat nahi hoti, tile team me judta hai."""
+    norm = _normalize_create_text(message)
+    low = norm.lower()
+    if not re.search(r"\b(agent|member|saathi|sathi)\b", low):
         return None
-    if not re.search(r"(banao|bana do|banaoge|create|add karo|jodo)", low):
+    if not _CREATE_VERB_RE.search(low):
         return None
-    m = _CREATE_RE.search(message)
+    # Sirf poochhna ("agent banaya kya?") order nahi hai
+    if re.search(r"(banaya|bana diya|add hua|jud gaya)\s*(kya)?\s*\??\s*$",
+                 low) and not re.search(r"(banao|bana do|add karo|jodo)",
+                                        low):
+        return None
+    m = _CREATE_RE.search(norm)
     topic = ""
     if m:
         topic = re.sub(r"\b(naya|new|ek|dusra|doosra|apne|hisab|se|tum|adam|"
-                       r"madam|sir|please|kripya)\b", " ", m.group(2).lower())
+                       r"madam|sir|please|kripya|team|ke|liye|ka|ki)\b",
+                       " ", m.group(2).lower())
         topic = re.sub(r"[^a-z ]", " ", topic)
         topic = re.sub(r"\s+", " ", topic).strip()
     # 'jo ...' wala kaam bhi pakdo, jaise 'jo trend ko dhundh ke layega'
     job = ""
-    jm = re.search(r"\bjo\b(.{4,120})", message, re.I)
+    jm = re.search(r"\bjo\b(.{4,120})", norm, re.I)
     if jm:
         job = re.sub(r"\s+", " ", jm.group(1)).strip(" .।")
     if not topic:
@@ -874,6 +960,7 @@ def store_room_video(data, title="", agent="editor", scenes=0):
                     str(agent or "editor"),
                     str(agent or "editor").removeprefix("custom:")),
                 "scenes": int(scenes or 0), "bytes": len(data),
+                "epoch": time.time(),
                 "time": _ist_now().strftime("%Y-%m-%d %H:%M:%S IST"),
                 "url": "/api/room-video/file?id=" + vid,
                 "embed_url": "/api/room-video/file?id=" + vid,
@@ -982,6 +1069,171 @@ def make_ai_video_from_message(message, agent="editor"):
         "Sach ye hai ki ye caption-card draft hai, final anime/clip "
         "video nahi, aur upload bhi nahi hua hai. Dekho aur batao, "
         "kya badalna hai?")
+
+
+# --- Room screen par Thumbnail agent ka cover bhi dikhta hai.
+# Visal bole "Thumbnail, cover banao" to server asal me 3 cover options
+# (SVG image, bina koi bahar ki service) banakar screen par laga deta
+# hai — polling se room me khud dikh jata hai, link daalna nahi padta.
+# Bina bane "cover bana diya" wala daava clean_false_thumbnail_claim
+# rokta hai. Sach: ye design cover hai, photo wala final thumbnail
+# nahi; server restart par rakha cover chala jayega.
+_room_thumbnail = {"meta": None, "files": {}}
+_room_thumbnail_lock = threading.Lock()
+_room_thumbnail_counter = [0]
+_THUMB_STYLES = [
+    {"bg1": "#1b1035", "bg2": "#6d28d9", "accent": "#f5b301",
+     "emoji": "😲", "sub": "Aage Kya Hua?"},
+    {"bg1": "#062a3a", "bg2": "#0284c7", "accent": "#22d3ee",
+     "emoji": "🔥", "sub": "Poori Kahani"},
+    {"bg1": "#3a0a1e", "bg2": "#e11d48", "accent": "#fda4af",
+     "emoji": "💪", "sub": "Next Part Ready"},
+]
+
+
+def _thumb_lines(title):
+    words = str(title or "Mehnat Ki Kahani").split()[:6]
+    lines, cur = [], ""
+    for word in words:
+        if cur and len(cur) + 1 + len(word) > 13:
+            lines.append(cur)
+            cur = word
+        else:
+            cur = (cur + " " + word).strip()
+    if cur:
+        lines.append(cur)
+    return lines[:3] or ["Mehnat Ki Kahani"]
+
+
+def _thumbnail_svg(title, style, label):
+    esc = html_lib.escape
+    lines = _thumb_lines(title)
+    size = 118 if max(len(ln) for ln in lines) <= 10 else 96
+    y0 = 330 - (len(lines) - 1) * (size // 2)
+    tspans = "".join(
+        f'<text x="64" y="{y0 + i * (size + 14)}" font-size="{size}" '
+        f'font-weight="900" fill="#ffffff" '
+        f'stroke="#000000" stroke-width="3" '
+        f'font-family="system-ui, sans-serif">{esc(ln.upper())}</text>'
+        for i, ln in enumerate(lines))
+    return (
+        '<svg xmlns="http://www.w3.org/2000/svg" width="1280" '
+        'height="720" viewBox="0 0 1280 720">'
+        f'<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1">'
+        f'<stop offset="0" stop-color="{style["bg1"]}"/>'
+        f'<stop offset="1" stop-color="{style["bg2"]}"/>'
+        '</linearGradient></defs>'
+        '<rect width="1280" height="720" fill="url(#g)"/>'
+        f'<circle cx="1040" cy="330" r="190" fill="{style["accent"]}" '
+        'opacity="0.28"/>'
+        f'<text x="1040" y="430" font-size="230" text-anchor="middle">'
+        f'{style["emoji"]}</text>'
+        f'<rect x="56" y="52" width="330" height="64" rx="32" '
+        f'fill="{style["accent"]}"/>'
+        f'<text x="88" y="96" font-size="34" font-weight="800" '
+        f'fill="#111111" font-family="system-ui, sans-serif">'
+        f'{esc(label)}</text>'
+        + tspans +
+        f'<text x="64" y="656" font-size="52" font-weight="800" '
+        f'fill="{style["accent"]}" '
+        f'font-family="system-ui, sans-serif">{esc(style["sub"])}</text>'
+        '</svg>').encode("utf-8")
+
+
+def room_thumbnail_meta():
+    """Screen par lage cover ki jaankari (image bytes nahi), warna None."""
+    with _room_thumbnail_lock:
+        meta = _room_thumbnail["meta"]
+        return json.loads(json.dumps(meta)) if meta else None
+
+
+def make_room_thumbnail(title="", agent="thumbnail"):
+    """3 cover options banakar room screen par lagao, meta wapas do."""
+    title = re.sub(r"\s+", " ", str(title or "")).strip()[:60] \
+        or "Mehnat Ki Kahani"
+    with _room_thumbnail_lock:
+        _room_thumbnail_counter[0] += 1
+        base = "th-%d-%d" % (int(time.time()),
+                              _room_thumbnail_counter[0])
+        options, files = [], {}
+        for i, style in enumerate(_THUMB_STYLES, 1):
+            oid = f"{base}-{i}"
+            files[oid] = _thumbnail_svg(title, style, f"OPTION {i}")
+            options.append({"id": oid, "label": f"Option {i}",
+                            "url": "/api/room-thumbnail/file?id=" + oid})
+        meta = {"id": base, "kind": "thumbnail", "title": title,
+                "agent": str(agent or "thumbnail")[:60],
+                "agent_label": AGENT_LABELS.get(
+                    str(agent or "thumbnail"), "Thumbnail Agent"),
+                "options": options, "epoch": time.time(),
+                "time": _ist_now().strftime("%Y-%m-%d %H:%M:%S IST"),
+                "note": "Thumbnail agent ke banaye 3 cover options hain "
+                        "(design cover, photo wala final thumbnail nahi). "
+                        "Upload nahi hua hai."}
+        _room_thumbnail["meta"], _room_thumbnail["files"] = meta, files
+        return json.loads(json.dumps(meta))
+
+
+def room_thumbnail_bytes(oid=""):
+    """Serve karne ke liye (meta, svg bytes); galat id par (None, b"")."""
+    with _room_thumbnail_lock:
+        meta = _room_thumbnail["meta"]
+        data = _room_thumbnail["files"].get(str(oid or ""))
+        if not meta or not data:
+            return None, b""
+        return json.loads(json.dumps(meta)), data
+
+
+_THUMB_ASK_RE = re.compile(
+    r"(thumbnail|thumb|cover|थंबनेल|थम्बनेल|कवर)", re.I)
+_THUMB_MAKE_RE = re.compile(
+    r"(banao|bana\s*do|banakar|dikhao|dikha\s*do|lagao|screen|"
+    r"बनाओ|बना\s*दो|दिखाओ|दिखा\s*दो|लगाओ|स्क्रीन)", re.I)
+
+
+def wants_thumbnail(message):
+    """Visal ne cover banane/dikhane ko bola? Sirf cover ki baat/idea
+    maanga ho to screen par nahi lagega, woh baat-cheet se milega."""
+    text = str(message or "")
+    if _SECRET_RE.search(text):
+        return False
+    return bool(_THUMB_ASK_RE.search(text) and _THUMB_MAKE_RE.search(text))
+
+
+def thumbnail_title_from_message(message):
+    """Cover ke bade shabd nikalo: quotes wala title pehle, warna
+    command shabd hata kar bacha topic, warna default kahani."""
+    text = str(message or "").strip()
+    m = re.search(r"[\"“]([^\"”]{2,60})[\"”]", text)
+    if m:
+        return m.group(1).strip()
+    if ":" in text:
+        tail = text.split(":", 1)[1].strip()
+        if 2 <= len(tail) <= 60:
+            return tail
+    topic = re.sub(
+        r"(?i)\b(thumbnail|thumb|cover|agent|adam|maki|bhai|sir|banao|"
+        r"bana|do|dikhao|dikha|lagao|screen|par|please|kripya|ek|mujhe|"
+        r"mere|liye|wala|wali|ke|ka|ki|video|short|reel)\b", " ", text)
+    topic = re.sub(r"[^A-Za-z0-9\u0900-\u097F ]", " ", topic)
+    topic = re.sub(r"\s+", " ", topic).strip()
+    topic = re.sub(r"(थंबनेल|थम्बनेल|कवर|बनाओ|बना|दो|दिखाओ|दिखा|"
+                   r"लगाओ|स्क्रीन|पर|एजेंट)", " ", topic)
+    topic = re.sub(r"\s+", " ", topic).strip()[:60]
+    return topic.title() if topic else "Mehnat Ki Kahani"
+
+
+def make_thumbnail_from_message(message, agent="thumbnail"):
+    """Chat ke order par cover banakar screen par lagao. (meta, reply)"""
+    title = thumbnail_title_from_message(message)
+    meta = make_room_thumbnail(
+        title, agent=agent if agent in AGENTS else "thumbnail")
+    return meta, (
+        "Sir, ho gaya! Maine khud 3 cover options banakar room ki "
+        f"screen par laga diye hain — '{meta['title']}'. Bina koi link "
+        "daale wahi dikhenge. Sach ye hai ki ye design cover hain, "
+        "photo wala final thumbnail nahi, aur upload bhi nahi hua "
+        "hai. Dekho, kaun sa option sabse achha laga?")
 
 
 _FALSE_VIDEO_CLAIM_RES = [
@@ -1185,6 +1437,192 @@ def clean_deflection(reply, agent="general"):
     return cleaned
 
 
+# --- Baat ke liye permission maangna rok.
+# Visal ne bola: agents bina uski permission ke baat hi nahi karte, baar-
+# baar permission lete hain, jabki usne bol diya hai permission ki
+# zaroorat nahi, seedha baat karte raho. Prompt me PERMISSION_RULE hai;
+# ye safety net Gemini phir bhi "Sir, kya main bolun? / approval do to
+# aage badhun" bole to woh clause hata deta hai. Sirf upload/post, paisa
+# ya login/account wali permission wali baat rehti hai, kyunki wahan
+# permission asal me chahiye. Aam sawaal ("topic kya rakhein?") nahi
+# hat ta — woh permission maangna nahi, baat-cheet hai.
+_BIG_STEP_RE = re.compile(
+    r"(upload|post|publish|paisa|paise|kharch|payment|pay\b|login|"
+    r"account|password|otp|अपलोड|पोस्ट|पैसा|पैसे|खर्च|पेमेंट|लॉगिन|"
+    r"अकाउंट)", re.I)
+_PERMISSION_ASK_RES = [
+    # permission/approval/ijazat do, dijiye, chahiye, mile to...
+    re.compile(r"(permission|approval|ijazat|ijaazat|anumati|"
+               r"परमिशन|अप्रूवल|इजाज़त|इजाजत|अनुमति)[^.!?,;।]{0,30}?"
+               r"(do|dijiye|de do|chahiye|mile|mil jaye|mil jaaye|"
+               r"maang|mang|दो|दीजिए|चाहिए|मिले|मिल जाए|मांग)", re.I),
+    re.compile(r"(aapki|aap se|aapse|tumhari|आपकी|आपसे)[^.!?,;।]{0,25}?"
+               r"(permission|approval|ijazat|परमिशन|इजाज़त|इजाजत)", re.I),
+    # kya main/hum ... bolun/karun/shuru karun/banau/bataun?
+    re.compile(r"(?:^|\s)(kya|क्या)\s+(main|hum|mein|मैं|हम)[^.!?।]{0,60}?"
+               r"(bolun|bolu|karun|karu|shuru karun|banau|banaun|bataun|"
+               r"batein karun|baat karun|aage badhun|discussion karun|"
+               r"बोलूँ|बोलूं|करूँ|करूं|शुरू करूँ|बनाऊँ|बनाऊं|बताऊँ|बताऊं|"
+               r"बात करूँ|आगे बढ़ूँ)", re.I),
+    # aap bolo/kaho/hukm do to main...
+    re.compile(r"(?:^|\s)(aap|tum|आप|तुम)\s+(bolo|kaho|hukm do|order do|"
+               r"बोलो|कहो|हुक्म दो)\s+(to|तो)(?:\s|$)", re.I),
+    # shuru karun kya / banau kya / aage badhun kya (aakhir me)
+    re.compile(r"(shuru karun|shuru karu|banau|banaun|aage badhun|"
+               r"bolun|bataun|शुरू करूँ|बनाऊँ|आगे बढ़ूँ|बोलूँ)\s+"
+               r"(kya|क्या)\s*[?.!।]*\s*$", re.I),
+    # bina permission ke main ... nahi kar sakta/bolunga
+    re.compile(r"(bina|बिना)[^.!?,;।]{0,30}?"
+               r"(permission|approval|ijazat|परमिशन|इजाज़त|इजाजत)"
+               r"[^.!?।]{0,50}?(nahi|नहीं)", re.I),
+    # may I / shall I / can I start/speak... (English me aa jaye to)
+    re.compile(r"\b(may i|shall i|can i|should i)\b[^.!?]{0,50}?"
+               r"(start|speak|talk|begin|continue|proceed|make|create)",
+               re.I),
+]
+_PERMISSION_NEG_RE = re.compile(
+    r"(permission|approval|ijazat|परमिशन|इजाज़त|इजाजत)[^.!?,;।]{0,30}?"
+    r"(nahi|नहीं|zaroorat nahi|jarurat nahi|ज़रूरत नहीं|जरूरत नहीं)|"
+    r"(nahi|नहीं)[^.!?,;।]{0,20}?"
+    r"(permission|approval|ijazat|परमिशन|इजाज़त|इजाजत)", re.I)
+
+
+def _is_permission_asking(clause):
+    if _BIG_STEP_RE.search(clause):
+        return False          # upload/paisa/login par permission sahi hai
+    if _PERMISSION_NEG_RE.search(clause):
+        return False          # "permission ki zaroorat nahi" sach baat hai
+    return any(rx.search(clause) for rx in _PERMISSION_ASK_RES)
+
+
+def clean_permission_asking(reply, agent="general"):
+    """Baat/idea/script ke liye permission maangna hatao, seedha baat rakho.
+
+    Sirf permission maangne wali clause hat ti hai, baaki kaam ki baat
+    bachi rehti hai. Poora jawab hi permission maangna ho to seedha-baat
+    wala fallback milta hai. Upload/paisa/login wali permission rehti
+    hai."""
+    text = str(reply or "").strip()
+    if not text:
+        return text
+    out_sentences = []
+    for sentence in re.split(r"(?<=[.!?।])\s+", text):
+        if not _is_permission_asking(sentence):
+            if sentence.strip():
+                out_sentences.append(sentence.strip())
+            continue
+        kept = [c.strip() for c in re.split(r"\s*[,;—–]\s*", sentence)
+                if c.strip() and not _is_permission_asking(c)
+                and c.strip().strip(".!?।").lower() not in
+                ("sir", "madam", "bhai", "सर", "मैडम")]
+        if kept:
+            joined = ", ".join(kept).strip()
+            joined = joined[0].upper() + joined[1:]
+            if joined[-1] not in ".!?।":
+                joined += "."
+            out_sentences.append(joined)
+    cleaned = " ".join(out_sentences).strip()
+    if not cleaned:
+        who = "bolti" if agent == "maki" else "bolta"
+        return (f"Sir, main seedha baat {who} hoon, permission ki "
+                "zaroorat nahi hai. Mera plan ready hai, main khud "
+                "aage badhta hoon — upload, paisa ya login wala bada "
+                "step aaye to hi permission maangunga.")
+    return cleaned
+
+
+# --- Naya agent banane ka jhootha daava rok.
+# Adam ek baar bola tha TrendScout bana diya/live kar diya, asal me koi
+# agent bana hi nahi tha, tile bhi nahi aaya. Asal creation server karta
+# hai (maybe_create_agent_from_message) aur woh jawab Gemini se nahi
+# aata. Isliye Gemini/discussion ke jawab me "agent bana diya / live kar
+# diya / team me jud gaya" aaye to woh jhooth hai — sach wali line se
+# badal do. Naam asal bane hue agent ka ho to baat sach hai, rehti hai.
+_FALSE_AGENT_CLAIM_RES = [
+    re.compile(r"(agent|member|एजेंट|मेंबर|मेम्बर)[^.!?।]{0,60}?"
+               r"(bana diya|bana liya|ban gaya|live kar diya|live ho gaya|"
+               r"add kar diya|jod diya|team me (aa|jud) gaya|"
+               r"setup (ho gaya|kar diya|complete)|"
+               r"बना दिया|बन गया|लाइव कर दिया|जोड़ दिया|"
+               r"टीम में (आ|जुड़) गया)", re.I),
+    re.compile(r"(maine|main ne|humne|मैंने|हमने)[^.!?।]{0,70}?"
+               r"(agent|member|एजेंट|मेंबर)[^.!?।]{0,40}?"
+               r"(bana|add|jod|live|बना|जोड़|लाइव)", re.I),
+    re.compile(r"(trendscout|trend scout)[^.!?।]{0,60}?"
+               r"(live|ready|search|dhundh|kaam kar|लाइव|रेडी|ढूंढ)", re.I),
+]
+
+
+def clean_false_agent_claim(reply, agent_created=False):
+    """Bina asal creation ke 'agent bana diya' wala daava hatao.
+
+    agent_created sach ho (server ne asal me banaya ho) to daava sach
+    hai. Jawab me asal bane hue agent ka naam ho to bhi rehta hai."""
+    text = str(reply or "").strip()
+    if not text or agent_created:
+        return text
+    honest = ("Sir, naya agent abhi asal me nahi bana hai — bolo "
+              "'Adam, trend agent banao', main turant asal agent bana "
+              "dunga aur uska tile team me jud jayega")
+    out = []
+    for sentence in re.split(r"(?<=[.!?।])\s+", text):
+        named_real = any(name.lower() in sentence.lower()
+                         for name in _created_agents)
+        if not named_real and any(rx.search(sentence)
+                                  for rx in _FALSE_AGENT_CLAIM_RES):
+            out.append(honest + ".")
+        elif sentence.strip():
+            out.append(sentence.strip())
+    cleaned = []
+    for sentence in out:
+        if cleaned and sentence == honest + "." and \
+                cleaned[-1] == honest + ".":
+            continue
+        cleaned.append(sentence)
+    return " ".join(cleaned).strip() or text
+
+
+# --- Thumbnail cover ka jhootha daava rok.
+# Asal cover server banata hai (make_room_thumbnail) aur woh jawab
+# Gemini se nahi aata. Gemini jawab me "cover bana diya / screen par
+# dikh raha hai" aaye aur screen par asal cover na ho to jhooth hai.
+_FALSE_THUMB_CLAIM_RES = [
+    re.compile(r"(thumbnail|cover|थंबनेल|कवर)[^.!?।]{0,60}?"
+               r"(bana diya|bana liya|ban gaya|screen par (laga|dikha) "
+               r"diya|screen par dikh raha|ready hai|"
+               r"बना दिया|बन गया|स्क्रीन पर दिख रहा)", re.I),
+    re.compile(r"(maine|main ne|मैंने)[^.!?।]{0,50}?"
+               r"(thumbnail|cover|थंबनेल|कवर)[^.!?।]{0,30}?"
+               r"(bana|बना)", re.I),
+]
+
+
+def clean_false_thumbnail_claim(reply, thumbnail_ready=False):
+    """Bina asal cover ke 'cover bana diya' wala daava hatao.
+
+    Screen par asal cover laga ho (room_thumbnail_meta) to daava sach
+    hai, jawab waise hi rehta hai."""
+    text = str(reply or "").strip()
+    if not text or thumbnail_ready or room_thumbnail_meta():
+        return text
+    honest = ("Sir, cover abhi screen par nahi hai — bolo "
+              "'Thumbnail, cover banao', main turant 3 cover options "
+              "banakar screen par laga dunga")
+    out = []
+    for sentence in re.split(r"(?<=[.!?।])\s+", text):
+        if any(rx.search(sentence) for rx in _FALSE_THUMB_CLAIM_RES):
+            out.append(honest + ".")
+        elif sentence.strip():
+            out.append(sentence.strip())
+    cleaned = []
+    for sentence in out:
+        if cleaned and sentence == honest + "." and \
+                cleaned[-1] == honest + ".":
+            continue
+        cleaned.append(sentence)
+    return " ".join(cleaned).strip() or text
+
+
 def _gemini_text(system, message, max_tokens=800):
     """Ek Gemini call, seedha text jawab. Daily cap caller gin-ta hai."""
     payload = {
@@ -1210,8 +1648,9 @@ def call_gemini(message, history, agent, custom_prompt="", extra_context="", mem
     created = _created_agents.get(str(agent).removeprefix("custom:"))
     base = (custom_prompt.strip()[:500] or (created or {}).get("role")
             or AGENTS.get(agent, AGENTS["general"]))
-    system = base + TEAM_PLAYBOOK + MEETING_STYLE + SAFETY \
-        + VIDEO_SCREEN_RULE + memory_context(memory)
+    system = base + TEAM_PLAYBOOK + MEETING_STYLE + PERMISSION_RULE \
+        + SAFETY + VIDEO_SCREEN_RULE + THUMBNAIL_SCREEN_RULE \
+        + AGENT_CREATE_RULE + memory_context(memory)
     if extra_context:
         message = (message + "\n\n[Internet search results (DuckDuckGo)]:\n"
                    + extra_context +
@@ -1246,8 +1685,11 @@ def call_gemini(message, history, agent, custom_prompt="", extra_context="", mem
         data = json.loads(resp.read().decode())
     parts = data["candidates"][0]["content"]["parts"]
     reply = "".join(p.get("text", "") for p in parts).strip()
-    return clean_unasked_metrics(
-        clean_deflection(clean_false_video_claim(reply), agent), asked_text)
+    return clean_permission_asking(clean_unasked_metrics(
+        clean_deflection(clean_false_agent_claim(
+            clean_false_thumbnail_claim(
+                clean_false_video_claim(reply))), agent), asked_text),
+        agent)
 
 
 # --- Team Discussion: agents aapas me baat karein, Amit ki AI team reel jaisa.
@@ -1285,12 +1727,13 @@ def _fallback_discussion(topic):
                     "wala rakhunga, aakhir me next-part hook bhi dunga."),
         "thumbnail": ("YouTube bhai, title tumhara, par click mere cover se "
                       "aata hai, ye mat bhoolna. Bada chehra, do-chaar bade "
-                      "shabd, mobile par turant padha jaye — cover ready hai."),
+                      "shabd, mobile par turant padha jaye — mere paas 3 cover "
+                      "options ke bade shabd taiyaar hain."),
         "editor": ("Thumbnail bhai, cover tumhara chamkega, par video rokna "
                    "meri editing ka kaam hai. Beat par cut, slow-motion "
                    "payoff, loop ending — aur haan, original awaaz nahi "
                    "hataunga, wahi to hook hai. Sir, team ready hai, "
-                   "aap bas approval do."),
+                   "hum seedha kaam shuru karte hain."),
     }
     return [{"agent": a, "label": AGENT_LABELS[a], "text": lines[a],
              "voice": AGENT_VOICES[a]} for a in DISCUSSION_AGENTS]
@@ -1309,8 +1752,11 @@ def parse_discussion_script(text, topic=""):
         agent = _DISCUSSION_ALIASES.get(m.group(1).lower())
         line = re.sub(r"\s+", " ", m.group(2)).strip().strip('"')
         if agent and line and agent not in found:
-            found[agent] = clean_unasked_metrics(clean_deflection(
-                clean_false_video_claim(line[:400]), agent), topic)
+            found[agent] = clean_permission_asking(
+                clean_unasked_metrics(clean_deflection(
+                    clean_false_agent_claim(clean_false_thumbnail_claim(
+                        clean_false_video_claim(line[:400]))), agent),
+                    topic), agent)
     fallback = {d["agent"]: d["text"] for d in _fallback_discussion(topic)}
     return [{"agent": a, "label": AGENT_LABELS[a],
              "text": found.get(a) or fallback[a],
@@ -1342,8 +1788,11 @@ def team_discussion(topic=""):
             "'confirm nahi hai, check karke batata hoon' wali line bhi "
             "mat likho — topic me views/paisa poochha hi nahi gaya ho to "
             "uski baat hi mat karo. Upload/post ho gaya "
-            "mat bolo, approval Visal dega. 'Maki sambhal legi' jaisi "
-            "taalna wali baat kabhi mat likho." + SAFETY + VIDEO_SCREEN_RULE
+            "mat bolo. Baat/discussion ke liye Visal se permission "
+            "kabhi mat maango, seedha baat karo. 'Maki sambhal legi' jaisi "
+            "taalna wali baat kabhi mat likho." + PERMISSION_RULE + SAFETY
+            + VIDEO_SCREEN_RULE + THUMBNAIL_SCREEN_RULE
+            + AGENT_CREATE_RULE
             + memory_context())
         prompt = (
             f"Topic: {topic}\n"
@@ -1701,32 +2150,32 @@ ROOM_PAGE = """<!doctype html>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Team Update Meeting — Visal ki Team</title>
 <style>
-body{font-family:system-ui,sans-serif;margin:0;background:#111;color:#eee}
-main{max-width:1100px;margin:auto;padding:14px}
-input,select{padding:10px;border-radius:8px;margin:5px 0;box-sizing:border-box}
-button{padding:13px;border:0;border-radius:10px;background:#f5b301;font-size:16px;font-weight:700;cursor:pointer}
-#jitsi{height:52vh;background:#1c1c1c;border-radius:12px;overflow:hidden;margin:10px 0}
+body{font-family:system-ui,sans-serif;margin:0;color:#f4f1ff;background:radial-gradient(900px 500px at 15% -5%,#6d28d955,transparent 60%),radial-gradient(800px 480px at 95% 0%,#0891b255,transparent 55%),linear-gradient(160deg,#0b0620 0%,#171038 45%,#062a3a 100%);background-attachment:fixed;min-height:100vh}
+main{max-width:1180px;margin:auto;padding:16px 14px 28px}
+input,select{padding:11px;border-radius:12px;margin:5px 0;box-sizing:border-box;background:#1e1745;color:#f4f1ff;border:1px solid #7c6cf055}
+button{padding:13px;border:0;border-radius:14px;color:#fff;font-size:16px;font-weight:800;cursor:pointer;background:linear-gradient(90deg,#7c3aed,#db2777);box-shadow:0 6px 18px #7c3aed55}button:active{transform:scale(.98)}
+#jitsi{height:52vh;background:#150f33;border:1px solid #7c6cf055;border-radius:18px;overflow:hidden;margin:10px 0}
 #jitsi iframe{width:100%;height:100%;border:0}
 .row{display:flex;gap:10px;flex-wrap:wrap}.row>*{flex:1;min-width:150px}
 #mic{background:#2e9e5b;color:#fff}#mic.listening{background:#d43a2f}
 #talk{background:#2456a6;color:#fff}#talk.on{background:#d43a2f}
-#log{height:26vh;overflow:auto;background:#1c1c1c;border-radius:12px;padding:12px}
+#log{height:26vh;overflow:auto;background:#150f33cc;border:1px solid #7c6cf044;border-radius:18px;padding:12px;backdrop-filter:blur(6px)}
 .msg{margin:8px 0;padding:9px;border-radius:10px;white-space:pre-wrap}
-.me{background:#2456a6;text-align:right}.ai{background:#2a2a2a}
-small{color:#aaa}#status{color:#9fd6ae;min-height:20px}
-textarea{width:100%;box-sizing:border-box;padding:11px;border-radius:10px;font-size:16px}
-/* --- Team Update Meeting (Zoom jaisa grid) --- */
-.meeting-bar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.me{background:linear-gradient(90deg,#2563eb,#0891b2);text-align:right}.ai{background:#241a52;border:1px solid #7c6cf033}
+small{color:#c4b5fd}#status{color:#6ee7b7;min-height:20px;font-weight:700}
+textarea{width:100%;box-sizing:border-box;padding:11px;border-radius:14px;font-size:16px;background:#1e1745;color:#f4f1ff;border:1px solid #7c6cf055}
+/* --- Galaxy Studio Meeting theme (nayi theme, purana Zoom look gaya) --- */
+.meeting-bar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;background:linear-gradient(90deg,#4c1d95cc,#831843cc,#164e63cc);border:1px solid #a78bfa66;border-radius:20px;padding:14px 18px;box-shadow:0 12px 32px #0008}.meeting-bar h2{font-size:26px;letter-spacing:.3px}
 .live-dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:#2e9e5b;box-shadow:0 0 8px #2e9e5b}
-#grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:10px;margin:12px 0}
-.tile{position:relative;background:linear-gradient(160deg,#262626,#171717);border:3px solid #333;border-radius:16px;padding:16px 10px 12px;text-align:center;cursor:pointer;min-height:205px;box-sizing:border-box;transition:border-color .2s,transform .2s,box-shadow .2s}
-.tile:hover{border-color:#666}
-.tile.selected{border-color:#f5b301}
+#grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(158px,1fr));gap:12px;margin:14px 0}
+.tile{position:relative;background:linear-gradient(165deg,#2a1b5ecc,#150f33e6);border:2px solid #7c6cf055;border-radius:22px;padding:16px 10px 12px;text-align:center;cursor:pointer;min-height:208px;box-sizing:border-box;backdrop-filter:blur(6px);box-shadow:0 10px 24px #0007;transition:border-color .2s,transform .2s,box-shadow .2s}
+.tile:hover{border-color:#22d3ee;transform:translateY(-2px)}
+.tile.selected{border-color:#f472b6;box-shadow:0 0 0 3px #f472b655,0 12px 28px #0009}
 .tile.speaking{border-color:#2e9e5b;box-shadow:0 0 0 3px rgba(46,158,91,.35),0 0 26px rgba(46,158,91,.55);transform:translateY(-2px)}
 .tile.listening{border-color:#d43a2f;box-shadow:0 0 0 3px rgba(212,58,47,.35)}
 .tile.thinking{border-color:#2456a6;box-shadow:0 0 18px rgba(36,86,166,.55)}
-.tile.boss{background:linear-gradient(160deg,#4a3800,#241c00);grid-column:span 2}
-@media(max-width:560px){#grid{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}.tile.boss{grid-column:span 2}.tile{min-height:192px}}
+.tile.boss{background:linear-gradient(150deg,#713f12cc,#831843cc,#1e3a8acc);border-color:#f5b30188;grid-column:span 2}
+@media(max-width:560px){#grid{grid-template-columns:repeat(auto-fit,minmax(138px,1fr));gap:9px}.tile.boss{grid-column:span 2}.tile{min-height:196px;padding:13px 7px 10px}.face{width:96px;height:96px}.boss .face{width:112px;height:112px}}
 /* --- Har agent ka bada, alag face (rang + baal + badge alag) --- */
 .avatar{width:112px;height:112px;margin:0 auto 8px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:52px;background:#333;border:3px solid #555}
 .boss .avatar{width:128px;height:128px;background:#f5b301;border-color:#ffe08a}
@@ -1750,7 +2199,7 @@ textarea{width:100%;box-sizing:border-box;padding:11px;border-radius:10px;font-s
 .face .cheek{position:absolute;top:63%;width:18%;height:11%;background:#ff7b7b88;border-radius:50%;opacity:0;transition:opacity .2s;z-index:3}
 .face .cheek.left{left:13%}.face .cheek.right{right:13%}
 .face .mouth{position:absolute;left:50%;top:70%;width:34%;height:17%;transform:translateX(-50%);border-bottom:6px solid #7c2d2d;border-radius:50%;z-index:4;transition:all .18s}
-.face .badge{position:absolute;right:-8px;bottom:-4px;width:40px;height:40px;display:grid;place-items:center;font-size:24px;background:#1c1c1c;border:3px solid var(--accent,#f5b301);border-radius:50%;z-index:6}
+.face .badge{position:absolute;right:-8px;bottom:-4px;width:40px;height:40px;display:grid;place-items:center;font-size:24px;background:#241a52;border:3px solid var(--accent,#f5b301);border-radius:50%;z-index:6}
 .face .reaction-ico{position:absolute;left:-10px;top:-10px;width:42px;height:42px;display:grid;place-items:center;font-size:27px;background:#fff;border:3px solid var(--accent,#f5b301);border-radius:50%;z-index:7;opacity:0;transform:scale(.5) rotate(-14deg);transition:opacity .18s,transform .18s}
 .tile[data-reaction]:not([data-reaction="normal"]) .reaction-ico{opacity:1;transform:scale(1) rotate(-6deg)}
 /* Bolte time: face chamke, sir hile, munh khule-band ho */
@@ -1805,40 +2254,50 @@ textarea{width:100%;box-sizing:border-box;padding:11px;border-radius:10px;font-s
 @keyframes angryshake{from{translate:-2px 0}to{translate:2px 0}}
 @keyframes laughbounce{from{translate:0 0}to{translate:0 -5px}}
 .tile-name{font-weight:800;font-size:18px}
-.tile-role{color:#bbb;font-size:12px;margin:2px 0 6px}
-.tile-status{display:inline-block;font-size:12px;padding:3px 9px;border-radius:999px;background:#2a2a2a;color:#9fd6ae}
+.tile-role{color:#c4b5fd;font-size:12px;margin:2px 0 6px}
+.tile-status{display:inline-block;font-size:12px;padding:3px 9px;border-radius:999px;background:#052e22;color:#6ee7b7;border:1px solid #2e9e5b66}
 .tile .mic-ico{position:absolute;top:8px;right:10px;font-size:15px;opacity:.85}
-.controls{position:sticky;bottom:0;background:rgba(17,17,17,.96);padding:10px 0;display:flex;gap:10px;flex-wrap:wrap;z-index:5}
+.controls{position:sticky;bottom:0;background:rgba(11,6,32,.94);padding:10px 0;display:flex;gap:10px;flex-wrap:wrap;z-index:5;backdrop-filter:blur(8px)}
 .controls button{flex:1;min-width:140px;border-radius:999px}
-#join{background:#2e9e5b;color:#fff}
-/* --- Screen: AI ki apni banayi video (link wala section nahi hai) --- */
-#screenwrap{background:#1c1c1c;border:2px solid #333;border-radius:16px;padding:12px;margin:12px 0}
+#join{background:linear-gradient(90deg,#059669,#0891b2);color:#fff}
+/* --- Studio Screen: AI video + Thumbnail cover (link section nahi) --- */
+#screenwrap{background:linear-gradient(160deg,#241a52cc,#150f33e6);border:2px solid #a78bfa55;border-radius:22px;padding:14px;margin:14px 0;box-shadow:0 14px 34px #0008}
 #screen{min-height:220px;background:#000;border-radius:12px;overflow:hidden;display:flex;align-items:center;justify-content:center;text-align:center}
 #screen video{width:100%;max-height:72vh;border:0;display:block;background:#000}
-#screen .empty{padding:20px;color:#aaa}
-#makevideo{background:#d43a2f;color:#fff}
-#videostop{background:#444;color:#fff}
+#screen .empty{padding:20px;color:#c4b5fd}.thumb-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;width:100%;padding:10px;box-sizing:border-box}.thumb-grid figure{margin:0}.thumb-grid img{width:100%;border-radius:14px;display:block;border:2px solid #a78bfa66;box-shadow:0 10px 24px #0009}.thumb-grid figcaption{color:#e9d5ff;font-weight:800;margin-top:6px}
+#makevideo{background:linear-gradient(90deg,#dc2626,#db2777);color:#fff}#makethumbnail{background:linear-gradient(90deg,#d97706,#db2777);color:#fff}
+#videostop{background:#312e5f;color:#fff}
 </style></head><body><main>
-<div class="meeting-bar"><h2 style="margin:6px 0">🎥 Team Update Meeting</h2>
-<span><span class="live-dot"></span> <small>Meeting live • password nahi hai • sirf hamari team</small></span></div>
-<p><small>Mic khud khula hai — bas bolo, jiska naam loge woh jawab dega. Tile par tap karke agent bhi chun sakte ho — har agent ki awaaz (pitch/speed) aur face alag hai, bolne wale ka face chamkega, munh hilega aur baat ke hisab se gussa, hasna, hairan ya khush wala reaction aayega. Har baat memory me save hoti hai, taaki Maki baad me Adam se poochh sake. Sach ye hai: agents asli video participant nahi hain, unki awaaz is phone ke speaker se aati hai aur jawab neeche chat me bhi dikhta hai. Asli Maki bhi room me live voice me nahi aa sakti — Maki tile ya "Maki ko Bulao" se sawaal bhejo, woh queue me save hoga, Maki bahar se padhkar jawab bhejegi aur jawab yahi Maki ki alag awaaz me sunai dega. Thoda delay hoga, real-time nahi hai. Room ki har baat save hoti hai, taaki Maki yaad rakhkar jawab de.</small></p>
+<div class="meeting-bar"><h2 style="margin:6px 0">🌌 Team Update Meeting <small>Galaxy Studio</small></h2>
+<span><span class="live-dot"></span> <small>Meeting live • saare 15 agents hazir • password nahi hai • sirf hamari team</small></span></div>
+<p><small>Mic khud khula hai — bas bolo, jiska naam loge woh jawab dega. Saare 15 agents ke tile neeche dikh rahe hain, kisi par bhi tap karke seedha usse baat karo. Baat/discussion ke liye permission maangne ki zaroorat nahi — team seedha baat karegi. Tile par tap karke agent bhi chun sakte ho — har agent ki awaaz (pitch/speed) aur face alag hai, bolne wale ka face chamkega, munh hilega aur baat ke hisab se gussa, hasna, hairan ya khush wala reaction aayega. Har baat memory me save hoti hai, taaki Maki baad me Adam se poochh sake. Sach ye hai: agents asli video participant nahi hain, unki awaaz is phone ke speaker se aati hai aur jawab neeche chat me bhi dikhta hai. Asli Maki bhi room me live voice me nahi aa sakti — Maki tile ya "Maki ko Bulao" se sawaal bhejo, woh queue me save hoga, Maki bahar se padhkar jawab bhejegi aur jawab yahi Maki ki alag awaaz me sunai dega. Thoda delay hoga, real-time nahi hai. Room ki har baat save hoti hai, taaki Maki yaad rakhkar jawab de.</small></p>
 <div id="grid">
 <div class="tile boss" data-agent="" data-label="Visal"><span class="mic-ico">🎤</span><div class="avatar">👑</div><div class="tile-name">Visal</div><div class="tile-role">Boss</div><span class="tile-status" id="st-visal">🟢 Meeting me hai</span></div>
 <div class="tile" data-agent="maki" data-label="Maki"><span class="mic-ico">🎤</span><div class="avatar">🌸</div><div class="tile-name">Maki</div><div class="tile-role">Main Agent • sawaal queue me jayega, jawab awaaz me aayega</div><span class="tile-status" id="st-maki">🟢 Ready</span></div>
-<div class="tile" data-agent="general" data-label="Adam"><span class="mic-ico">🎤</span><div class="avatar">☁️</div><div class="tile-name">Adam</div><div class="tile-role">Cloud Agent • search + sujhav</div><span class="tile-status" id="st-general">🟢 Ready</span></div>
+<div class="tile" data-agent="general" data-label="Adam"><span class="mic-ico">🎤</span><div class="avatar">☁️</div><div class="tile-name">Adam</div><div class="tile-role">Cloud Agent • search + sujhav + naya agent banata hai</div><span class="tile-status" id="st-general">🟢 Ready</span></div>
 <div class="tile" data-agent="instagram" data-label="Instagram Agent"><span class="mic-ico">🎤</span><div class="avatar">📸</div><div class="tile-name">Instagram Agent</div><div class="tile-role">Reels • caption • hook</div><span class="tile-status" id="st-instagram">🟢 Ready</span></div>
 <div class="tile" data-agent="youtube" data-label="YouTube Agent"><span class="mic-ico">🎤</span><div class="avatar">▶️</div><div class="tile-name">YouTube Agent</div><div class="tile-role">Shorts • title • schedule</div><span class="tile-status" id="st-youtube">🟢 Ready</span></div>
-<div class="tile" data-agent="thumbnail" data-label="Thumbnail Agent"><span class="mic-ico">🎤</span><div class="avatar">🖼️</div><div class="tile-name">Thumbnail Agent</div><div class="tile-role">Cover • bada text</div><span class="tile-status" id="st-thumbnail">🟢 Ready</span></div>
-<div class="tile" data-agent="editor" data-label="Editor Agent"><span class="mic-ico">🎤</span><div class="avatar">✂️</div><div class="tile-name">Editor Agent</div><div class="tile-role">Editing • hook • loop</div><span class="tile-status" id="st-editor">🟢 Ready</span></div>
+<div class="tile" data-agent="thumbnail" data-label="Thumbnail Agent"><span class="mic-ico">🎤</span><div class="avatar">🖼️</div><div class="tile-name">Thumbnail Agent</div><div class="tile-role">Cover • bada text • screen par dikhata hai</div><span class="tile-status" id="st-thumbnail">🟢 Ready</span></div>
+<div class="tile" data-agent="story" data-label="Story Agent"><span class="mic-ico">🎤</span><div class="avatar">📖</div><div class="tile-name">Story Agent</div><div class="tile-role">Kahani • script • hook</div><span class="tile-status" id="st-story">🟢 Ready</span></div>
+<div class="tile" data-agent="scene" data-label="Scene Agent"><span class="mic-ico">🎤</span><div class="avatar">🎭</div><div class="tile-name">Scene Agent</div><div class="tile-role">Scene • camera • on-screen text</div><span class="tile-status" id="st-scene">🟢 Ready</span></div>
+<div class="tile" data-agent="editor" data-label="Editor Agent"><span class="mic-ico">🎤</span><div class="avatar">✂️</div><div class="tile-name">Editor Agent</div><div class="tile-role">Editing • hook • loop • video banata hai</div><span class="tile-status" id="st-editor">🟢 Ready</span></div>
+<div class="tile" data-agent="clipping" data-label="Clipping Agent"><span class="mic-ico">🎤</span><div class="avatar">🎞️</div><div class="tile-name">Clipping Agent</div><div class="tile-role">Campaign • rules • submit</div><span class="tile-status" id="st-clipping">🟢 Ready</span></div>
+<div class="tile" data-agent="freelance" data-label="Freelance Agent"><span class="mic-ico">🎤</span><div class="avatar">💼</div><div class="tile-name">Freelance Agent</div><div class="tile-role">Proposal • gig • client</div><span class="tile-status" id="st-freelance">🟢 Ready</span></div>
+<div class="tile" data-agent="trading" data-label="Trading Agent"><span class="mic-ico">🎤</span><div class="avatar">📊</div><div class="tile-name">Trading Agent</div><div class="tile-role">Paper trading • trend • risk</div><span class="tile-status" id="st-trading">🟢 Ready</span></div>
+<div class="tile" data-agent="audience" data-label="Audience Agent"><span class="mic-ico">🎤</span><div class="avatar">👀</div><div class="tile-name">Audience Agent</div><div class="tile-role">Score • hook check • sudhaar</div><span class="tile-status" id="st-audience">🟢 Ready</span></div>
+<div class="tile" data-agent="trend" data-label="Trend Agent"><span class="mic-ico">🎤</span><div class="avatar">📈</div><div class="tile-name">Trend Agent</div><div class="tile-role">Trend • source • idea</div><span class="tile-status" id="st-trend">🟢 Ready</span></div>
+<div class="tile" data-agent="upload" data-label="Upload Agent"><span class="mic-ico">🎤</span><div class="avatar">⬆️</div><div class="tile-name">Upload Agent</div><div class="tile-role">Checklist • copyright</div><span class="tile-status" id="st-upload">🟢 Ready</span></div>
+<div class="tile" data-agent="upload_manager" data-label="Upload Manager Agent"><span class="mic-ico">🎤</span><div class="avatar">🗓️</div><div class="tile-name">Upload Manager Agent</div><div class="tile-role">Calendar • schedule • hashtags</div><span class="tile-status" id="st-upload_manager">🟢 Ready</span></div>
 </div>
 <div id="screenwrap">
-<h3 style="margin:4px 0">🖥️ Screen — AI Ki Banayi Video</h3>
-<div id="screen"><p class="empty">Abhi screen khaali hai.<br>Editor ko bolo "video banao" — AI apni banayi video yahi dikhayega.<br>Koi link daalna nahi padega.</p></div>
+<h3 style="margin:4px 0">🖥️ Studio Screen — AI Video + Thumbnail Cover</h3>
+<div id="screen"><p class="empty">Abhi screen khaali hai.<br>Editor ko bolo "video banao" — AI video yahi chalegi.<br>Thumbnail ko bolo "cover banao" — 3 cover options yahi dikhenge.<br>Koi link daalna nahi padega.</p></div>
 <div class="row">
 <button id="makevideo" type="button">🎬 Editor Se Video Banwao</button>
+<button id="makethumbnail" type="button">🖼️ Thumbnail Se Cover Banwao</button>
 <button id="videostop" type="button">⏹️ Band Karo</button>
 </div>
-<p><small><b>Sach baat:</b> yahan sirf hamari AI team ki render hui draft video chalegi (caption-card draft, final anime/clip nahi). Video bante hi bina link daale khud screen par aa jayegi. Agent bina render kiye "video play kar diya" bole to woh sach nahi hoga — ab use aisa bolna mana hai.</small></p>
+<p><small><b>Sach baat:</b> yahan sirf hamari AI team ki banayi cheez dikhegi — Editor ki render hui draft video (caption-card draft, final anime/clip nahi) aur Thumbnail agent ke 3 design cover options (photo wala final thumbnail nahi). Jo naya banega woh bina link daale khud screen par aa jayega. Agent bina banaye "video play kar diya" ya "cover bana diya" bole to woh sach nahi hoga — ab use aisa bolna mana hai.</small></p>
 </div>
 <div class="row">
 <input id="name" placeholder="Tumhara naam (jaise Visal)" value="Visal">
@@ -1847,7 +2306,7 @@ textarea{width:100%;box-sizing:border-box;padding:11px;border-radius:10px;font-s
 <button id="join" style="width:100%">📞 Meeting Join Karo (voice/video)</button>
 <div id="jitsi"><p style="padding:16px"><small>Join dabane par yahan asli voice/video call khulega. Camera band karke sirf awaaz bhi chalegi.</small></p></div>
 <h3>🤖 Maki / Agents ko Room me Bulao</h3>
-<div style="background:#1c1c1c;border-radius:12px;padding:12px;margin:10px 0">
+<div style="background:#1e1745cc;border:1px solid #7c6cf044;border-radius:16px;padding:12px;margin:10px 0">
 <b>👑 Maki</b> <small>(main boss)</small><br>
 &nbsp;&nbsp;↳ <b>☁️ Adam (Cloud Agent)</b> <small>(Maki ke neeche, ye website)</small><br>
 &nbsp;&nbsp;&nbsp;&nbsp;↳ <b>👥 Team:</b> <span id="teamlist">Story, Clipping, Freelance, Trading, Audience, Upload, Trend, Scene, Editing, Upload Manager</span>
@@ -1864,7 +2323,7 @@ textarea{width:100%;box-sizing:border-box;padding:11px;border-radius:10px;font-s
 <option value="scene">Scene Agent</option><option value="editor">Editing Agent</option>
 <option value="upload_manager">Upload Manager Agent</option>
 </select>
-<details style="background:#1c1c1c;border-radius:12px;padding:12px;margin:10px 0">
+<details style="background:#1e1745cc;border:1px solid #7c6cf044;border-radius:16px;padding:12px;margin:10px 0">
 <summary><b>➕ Naya Agent Banao</b> <small>(khud apni team badhao)</small></summary>
 <input id="newname" placeholder="Agent ka naam (jaise Caption Agent)" style="width:100%">
 <textarea id="newrole" rows="2" placeholder="Is agent ka kaam likho (jaise: Tum caption expert ho, har reel ke liye 3 viral caption do)"></textarea>
@@ -1883,7 +2342,7 @@ textarea{width:100%;box-sizing:border-box;padding:11px;border-radius:10px;font-s
 <textarea id="box" rows="2" placeholder="Ya yahan likhkar agent ko bhejo..."></textarea><br><br>
 <button id="send" style="width:100%">Agent ko Bhejo</button><br><br>
 <div id="log"></div>
-<p><small><a href="/" style="color:#f5b301">← Wapas Cloud AI chat par</a></small></p>
+<p><small><a href="/" style="color:#f472b6">← Wapas Cloud AI chat par</a></small></p>
 <script src="https://meet.jit.si/external_api.js"></script>
 <script>
 const $=id=>document.getElementById(id);
@@ -1943,17 +2402,18 @@ function applyCreatedAgents(list){
 if(!$('room').value)$('room').value='visal-cloud-team-'+Math.random().toString(36).slice(2,8);
 function setStatus(t){statusEl.textContent=t;}
 function add(text,cls){const d=document.createElement('div');d.className='msg '+cls;d.textContent=text;log.appendChild(d);log.scrollTop=log.scrollHeight;}
-add('Namaste Visal! Team Update Meeting me sab hazir hain. Mic khud khula hai — bas bolo, jiska naam loge woh jawab dega.','ai');
-// --- Screen: AI ki apni banayi video, bina link daale ---
-// Editor/agent render kare to video server par rakhi jati hai; room
-// polling se nayi video khud screen par chal jati hai. YouTube/link
-// wala section hata diya gaya hai — yahan sirf AI ki video chalegi.
-let currentVideoId='';
+add('Namaste Visal! Team Update Meeting me sab hazir hain. Mic khud khula hai — bas bolo, jiska naam loge woh jawab dega. Saare 15 agents ke tile neeche dikh rahe hain, kisi par bhi tap karke seedha usse baat karo. Baat/discussion ke liye permission maangne ki zaroorat nahi — team seedha baat karegi.','ai');
+// --- Studio Screen: AI video + Thumbnail cover, bina link daale ---
+// Editor video render kare ya Thumbnail agent cover banaye, dono server
+// par rakhe jate hain; room polling se jo naya bane wohi khud screen
+// par dikh jata hai. YouTube/link wala section hai hi nahi.
+let currentVideoId='',currentThumbId='',screenEpoch=0;
 try{currentVideoId=localStorage.getItem('roomVideoStopped')||'';}catch(e){}
+try{currentThumbId=localStorage.getItem('roomThumbStopped')||'';}catch(e){}
 function showAiVideo(video,label){
  if(!video||!video.id||!video.url)return false;
  if(video.id===currentVideoId&&$('screen').querySelector('video'))return true;
- currentVideoId=video.id;
+ currentVideoId=video.id;screenEpoch=video.epoch||Date.now()/1000;
  try{localStorage.removeItem('roomVideoStopped');}catch(e){}
  const screen=$('screen');screen.innerHTML='';
  const el=document.createElement('video');
@@ -1967,14 +2427,39 @@ function showAiVideo(video,label){
  screen.scrollIntoView({behavior:'smooth',block:'center'});
  return true;
 }
+function showThumbnail(thumb,label){
+ if(!thumb||!thumb.id||!thumb.options||!thumb.options.length)return false;
+ if(thumb.id===currentThumbId&&$('screen').querySelector('.thumb-grid'))return true;
+ currentThumbId=thumb.id;screenEpoch=thumb.epoch||Date.now()/1000;
+ try{localStorage.removeItem('roomThumbStopped');}catch(e){}
+ const screen=$('screen');screen.innerHTML='';
+ const grid=document.createElement('div');grid.className='thumb-grid';
+ thumb.options.forEach(opt=>{
+  const fig=document.createElement('figure');
+  const img=document.createElement('img');
+  img.src=opt.url;img.alt=(thumb.title||'Thumbnail cover')+' — '+(opt.label||'');
+  const cap=document.createElement('figcaption');
+  cap.textContent='🖼️ '+(opt.label||'Cover');
+  fig.appendChild(img);fig.appendChild(cap);grid.appendChild(fig);});
+ screen.appendChild(grid);
+ setStatus('🖼️ Thumbnail agent ke 3 cover options screen par dikh gaye'+(label?' — '+label:'')+'.');
+ add('🖥️ Screen par thumbnail cover: '+(thumb.title||'cover')+' (3 options, '+(thumb.agent_label||'Thumbnail Agent')+' ne banaye)','ai');
+ screen.scrollIntoView({behavior:'smooth',block:'center'});
+ return true;
+}
 let roomVideoPolling=false;
 async function pollRoomVideo(){
  if(roomVideoPolling)return;roomVideoPolling=true;
  try{
-  const r=await fetch('/api/room-video/latest');
+  const r=await fetch('/api/room-thumbnail/latest');
   const d=await r.json();
-  if(d.video&&d.video.id!==currentVideoId)
-   showAiVideo(d.video,'nayi video bani hai');
+  const v=d.video,t=d.thumbnail;
+  const vNew=v&&v.id!==currentVideoId&&(v.epoch||0)>=screenEpoch;
+  const tNew=t&&t.id!==currentThumbId&&(t.epoch||0)>=screenEpoch;
+  if(tNew&&(!vNew||(t.epoch||0)>=(v.epoch||0)))
+   showThumbnail(t,'naya cover bana hai');
+  else if(vNew)
+   showAiVideo(v,'nayi video bani hai');
  }catch(e){}
  roomVideoPolling=false;
 }
@@ -1996,11 +2481,27 @@ $('makevideo').onclick=async()=>{
  }catch(e){add('Editor Agent: Server tak baat nahi gayi. Net check karo.','ai');}
  $('makevideo').disabled=false;
 };
+$('makethumbnail').onclick=async()=>{
+ const topic=box.value.trim();box.value='';
+ $('makethumbnail').disabled=true;
+ setStatus('🖼️ Thumbnail agent cover bana raha hai...');
+ add('Visal: Thumbnail, cover banao'+(topic?' — '+topic:''),'me');
+ try{
+  const r=await fetch('/api/room-thumbnail/render',{method:'POST',headers:{'Content-Type':'application/json'},
+   body:JSON.stringify({topic:topic,agent:'thumbnail'})});
+  const d=await r.json();
+  if(d.thumbnail){showThumbnail(d.thumbnail,'Thumbnail agent ne banaya');
+   add('Thumbnail Agent: Sir, 3 cover options banakar screen par laga diye hain. Ye design cover hain, photo wala final thumbnail nahi. Kaun sa option sabse achha laga?','ai');}
+  else{add('Thumbnail Agent: '+(d.error||'Cover nahi bana.'),'ai');setStatus(d.error||'Cover nahi bana.');}
+ }catch(e){add('Thumbnail Agent: Server tak baat nahi gayi. Net check karo.','ai');}
+ $('makethumbnail').disabled=false;
+};
 $('videostop').onclick=()=>{
  const el=$('screen').querySelector('video');
  if(el){el.pause();}
- $('screen').innerHTML='<p class="empty">Screen band ho gayi.<br>Editor ko bolo "video banao", nayi AI video yahi chalegi.</p>';
- try{localStorage.setItem('roomVideoStopped',currentVideoId);}catch(e){}
+ $('screen').innerHTML='<p class="empty">Screen band ho gayi.<br>Editor ko bolo "video banao" ya Thumbnail ko bolo "cover banao" — nayi cheez yahi dikhegi.</p>';
+ try{localStorage.setItem('roomVideoStopped',currentVideoId);
+     localStorage.setItem('roomThumbStopped',currentThumbId);}catch(e){}
  setStatus('⏹️ Screen band ho gayi.');
 };
 // --- Har agent ka bada alag face + baat ke hisab se reactions ---
@@ -2285,7 +2786,8 @@ function sendAgent(message,agentOverride){
     route_by_name:!agentOverride,
     agent_prompt:agent.startsWith('custom:')?(customAgents[agent.slice(7)]||''):''})});
   const d=await r.json();reply=d.reply||d.error||'Kuch gadbad hui.';saveMemory(d.memory);saveConversation(d.conversation);
-  if(d.video)showAiVideo(d.video,'agent ne banaya');
+  if(d.thumbnail&&(d.created_thumbnail||d.thumbnail.id!==currentThumbId))showThumbnail(d.thumbnail,'Thumbnail agent ne banaya');
+  else if(d.video)showAiVideo(d.video,'agent ne banaya');
   if(d.routed_agent&&d.routed_agent!==agent){agent=d.routed_agent;selectTile(agent,false);
    setStatus('🎯 Naam suna — '+(d.agent_label||agent)+' pehle jawab dega.');}
   if(d.maki_queue)saveMakiQueue(d.maki_queue);
@@ -2595,9 +3097,28 @@ class Handler(BaseHTTPRequestHandler):
         parsed = urllib.parse.urlparse(self.path)
         if parsed.path == "/api/room-video/latest":
             # Room polling: nayi AI video bani ho to screen par aa jaye.
-            self._json(200, {"video": room_video_meta()})
+            self._json(200, {"video": room_video_meta(),
+                             "thumbnail": room_thumbnail_meta()})
         elif parsed.path == "/api/room-video/file":
             self._room_video_file(parsed)
+        elif parsed.path == "/api/room-thumbnail/latest":
+            # Room polling: naya cover bana ho to screen par dikh jaye.
+            self._json(200, {"thumbnail": room_thumbnail_meta(),
+                             "video": room_video_meta()})
+        elif parsed.path == "/api/room-thumbnail/file":
+            oid = urllib.parse.parse_qs(parsed.query).get("id", [""])[0]
+            meta, data = room_thumbnail_bytes(oid)
+            if not meta:
+                return self._json(404, {"error": "Screen par abhi koi "
+                                                 "cover nahi hai. "
+                                                 "Thumbnail ko bolo: "
+                                                 "cover banao."})
+            self.send_response(200)
+            self.send_header("Content-Type", "image/svg+xml")
+            self.send_header("Content-Length", str(len(data)))
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            self.wfile.write(data)
         elif parsed.path == "/api/agent-data":
             # Maki ke liye: ek agent ka data/memory/conversation.
             agent = urllib.parse.parse_qs(parsed.query).get(
@@ -2614,7 +3135,7 @@ class Handler(BaseHTTPRequestHandler):
                              "model": GEMINI_MODEL, "agents": sorted(AGENTS),
                              "ffmpeg": bool(shutil.which("ffmpeg")),
                              "voice": "browser-hi-IN room auto-listen (room khulte hi mic khud sunta hai, Bolo button nahi, sirf Sunna Band Karo; pehli baar permission ke liye ek tap lag sakta hai; agent bolte waqt mic band, jawab ke baad khud sunta hai)", "group_room": "/room", "intro": "/intro (galaxy voice calibration, PC control nahi)",
-                             "meeting": "team-update (Visal,Maki,Adam,Instagram,YouTube,Thumbnail,Editor bade alag face wale tiles; bolte time munh animation + gussa/hasna/hairan/khush/dukhi/pyaar/soch/dar/thaka/sharm reactions, discussion me bhi)",
+                             "meeting": "galaxy-studio theme (Visal + saare 15 agents ke bade alag face wale tiles: Maki,Adam,Instagram,YouTube,Thumbnail,Story,Scene,Editor,Clipping,Freelance,Trading,Audience,Trend,Upload,Upload Manager + Adam ke banaye custom; bolte time munh animation + gussa/hasna/hairan/khush/dukhi/pyaar/soch/dar/thaka/sharm reactions, discussion me bhi)",
                              "search": "duckduckgo+bing-free",
                              "autonomous": "half (sujhav only, approval bina upload nahi)",
                              "adam_inbox": len(_inbox), "memory_items": len(_memory),
@@ -2630,6 +3151,8 @@ class Handler(BaseHTTPRequestHandler):
                              "discussion": "/api/discussion (Team Discussion: Adam,Instagram,YouTube,Thumbnail,Editor aapas me react karke bole, ek Gemini call)",
                              "video_screen": "/room screen: AI ki apni render hui draft video bina link daale khud chalti hai (link wala section hata diya); POST /api/room-video/render ya chat me 'Editor, video banao'; polling GET /api/room-video/latest, file GET /api/room-video/file",
                              "room_video": room_video_meta(),
+                             "thumbnail_screen": "/room screen: Thumbnail agent ke 3 cover options bina link daale khud dikhte hain; POST /api/room-thumbnail/render ya chat me 'Thumbnail, cover banao'; polling GET /api/room-thumbnail/latest, file GET /api/room-thumbnail/file",
+                             "room_thumbnail": room_thumbnail_meta(),
                              "used_today": _state["count"], "daily_cap": DAILY_CAP})
         elif self.path in ("/intro", "/intro.html", "/maya"):
             body = INTRO_PAGE.encode()
@@ -2701,7 +3224,7 @@ class Handler(BaseHTTPRequestHandler):
                              "/api/agent-data", "/api/agents-data",
                              "/api/create-agent", "/api/maki-queue",
                              "/api/maki-reply", "/api/discussion",
-                             "/api/room-video/render"):
+                             "/api/room-video/render", "/api/room-thumbnail/render"):
             return self._json(404, {"error": "Page nahi mila."})
         if not rate_ok(self.client_address[0]):
             return self._json(429, {"error": "Bahut tez bhej rahe ho, 1 minute ruko."})
@@ -2742,6 +3265,26 @@ class Handler(BaseHTTPRequestHandler):
                          "diya hai — bina link daale wahi chalega. "
                          "Ye caption-card draft hai, final anime/clip "
                          "nahi, upload bhi nahi hua."})
+        if self.path == "/api/room-thumbnail/render":
+            # Thumbnail agent cover banakar seedha room screen par lagata hai.
+            title = str(data.get("title", ""))[:120].strip()
+            topic = str(data.get("topic", ""))[:500].strip()
+            message = str(data.get("message", ""))[:1000].strip()
+            if _SECRET_RE.search(title + " " + topic + " " + message):
+                return self._json(400, {"error": "Isme password/OTP/"
+                                        "secret jaisi cheez hai, cover "
+                                        "nahi banega."})
+            if not title:
+                title = thumbnail_title_from_message(
+                    message or topic or "Thumbnail, cover banao")
+            meta = make_room_thumbnail(
+                title, agent=str(data.get("agent", "thumbnail"))[:60])
+            return self._json(200, {
+                "thumbnail": meta,
+                "reply": "Sir, 3 cover options banakar room ki screen "
+                         "par laga diye hain — bina link daale wahi "
+                         "dikhenge. Ye design cover hain, photo wala "
+                         "final thumbnail nahi, upload bhi nahi hua."})
         if self.path == "/api/search":
             query = str(data.get("query", "")).strip()
             if not query:
@@ -2877,6 +3420,7 @@ class Handler(BaseHTTPRequestHandler):
             # warna screen par lagi latest video bhej do, taaki room
             # use dikha sake. Link wala rasta hata diya gaya hai.
             payload.setdefault("video", room_video_meta())
+            payload.setdefault("thumbnail", room_thumbnail_meta())
             payload["memory"] = list(_memory)
             payload["conversation"] = list(_conversation[-50:])
             payload["custom_agents"] = list(_created_agents.values())
@@ -2886,6 +3430,13 @@ class Handler(BaseHTTPRequestHandler):
                 agent, agent.removeprefix("custom:"))
             return self._json(code, payload)
 
+        if wants_thumbnail(message):
+            # 'Thumbnail, cover banao' = asal cover, sirf baat nahi.
+            # Bane hue 3 options screen par khud dikhenge.
+            meta, reply = make_thumbnail_from_message(message, agent)
+            return finish(200, {"reply": reply, "demo": False,
+                                "thumbnail": meta,
+                                "created_thumbnail": meta})
         if wants_ai_video(message):
             # 'Editor, video banao/dikhao' = asal render, sirf baat nahi.
             # Bani video screen par khud chalegi, link daalna nahi padega.
