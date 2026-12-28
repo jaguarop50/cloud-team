@@ -857,6 +857,26 @@ def clean_deflection(reply, agent="general"):
     return cleaned
 
 
+def _gemini_text(system, message, max_tokens=800):
+    """Ek Gemini call, seedha text jawab. Daily cap caller gin-ta hai."""
+    payload = {
+        "system_instruction": {"parts": [{"text": system}]},
+        "contents": [{"role": "user", "parts": [{"text": message}]}],
+        "generationConfig": {"maxOutputTokens": max_tokens,
+                             "temperature": 0.8},
+    }
+    url = ("https://generativelanguage.googleapis.com/v1beta/models/"
+           f"{GEMINI_MODEL}:generateContent")
+    req = urllib.request.Request(
+        url, data=json.dumps(payload).encode(),
+        headers={"Content-Type": "application/json",
+                 "x-goog-api-key": GEMINI_API_KEY}, method="POST")
+    with urllib.request.urlopen(req, timeout=60) as resp:
+        data = json.loads(resp.read().decode())
+    parts = data["candidates"][0]["content"]["parts"]
+    return "".join(p.get("text", "") for p in parts).strip()
+
+
 def call_gemini(message, history, agent, custom_prompt="", extra_context="", memory=None):
     created = _created_agents.get(str(agent).removeprefix("custom:"))
     base = (custom_prompt.strip()[:500] or (created or {}).get("role")
@@ -897,6 +917,132 @@ def call_gemini(message, history, agent, custom_prompt="", extra_context="", mem
     parts = data["candidates"][0]["content"]["parts"]
     reply = "".join(p.get("text", "") for p in parts).strip()
     return clean_deflection(reply, agent)
+
+
+# --- Team Discussion: agents aapas me baat karein, Amit ki AI team reel jaisa.
+# Ek topic par Adam -> Instagram -> YouTube -> Thumbnail -> Editor ek-ek karke
+# pichhle agent ki baat par react karke bolta hai, credit par halki behes aur
+# comedy ke saath. Gemini calls kam rakhne ke liye EK hi call me poori script
+# aati hai; room har line us agent ki alag awaaz me bolta hai. Key na ho ya
+# daily cap khatam ho to ready-made script chalti hai (koi call nahi).
+# Jhoothe views/paisa numbers kabhi nahi — prompt me mana hai, fallback me bhi
+# number nahi hai. Har line conversation me save hoti hai, Maki ko
+# /api/agents-data me milti hai.
+DISCUSSION_AGENTS = ["general", "instagram", "youtube", "thumbnail", "editor"]
+_DISCUSSION_ALIASES = {
+    "adam": "general", "general": "general",
+    "instagram": "instagram", "insta": "instagram",
+    "youtube": "youtube", "yt": "youtube",
+    "thumbnail": "thumbnail", "thumb": "thumbnail",
+    "editor": "editor", "editing": "editor",
+}
+
+
+def _fallback_discussion(topic):
+    """Bina Gemini call wali discussion: har line pichhli par react karti hai."""
+    topic = topic or "aaj ka kaam"
+    lines = {
+        "general": (f"Sir, aaj ka topic hai: {topic}. Maine plan ready kar "
+                    "liya hai, ab team apna-apna hissa bole. Instagram, "
+                    "tum shuru karo, hook tumhara department hai."),
+        "instagram": ("Adam bhai, hook mera ready hai — pehle do second me "
+                      "result dikhega, log rukenge. Par sach bolun, reel "
+                      "chale to credit sirf hook ka nahi hota, thumbnail "
+                      "bhi kaam karta hai."),
+        "youtube": ("Instagram wale, tumne sahi bola, par Shorts par title "
+                    "aur pehla frame hi aadha khel hai. Main title curiosity "
+                    "wala rakhunga, aakhir me next-part hook bhi dunga."),
+        "thumbnail": ("YouTube bhai, title tumhara, par click mere cover se "
+                      "aata hai, ye mat bhoolna. Bada chehra, do-chaar bade "
+                      "shabd, mobile par turant padha jaye — cover ready hai."),
+        "editor": ("Thumbnail bhai, cover tumhara chamkega, par video rokna "
+                   "meri editing ka kaam hai. Beat par cut, slow-motion "
+                   "payoff, loop ending — aur haan, original awaaz nahi "
+                   "hataunga, wahi to hook hai. Sir, team ready hai, "
+                   "aap bas approval do."),
+    }
+    return [{"agent": a, "label": AGENT_LABELS[a], "text": lines[a],
+             "voice": AGENT_VOICES[a]} for a in DISCUSSION_AGENTS]
+
+
+def parse_discussion_script(text, topic=""):
+    """Gemini script ki 'Naam: line' wali lines ko agent-wise todho.
+    Jo agent script me na aaye, uski jagah fallback line aati hai, taaki
+    paanchon bole aur kram hamesha Adam se Editor tak rahe."""
+    found = {}
+    for raw in str(text or "").splitlines():
+        m = re.match(r"\s*[-*•\d.)\s]*([A-Za-z]+)(?:\s+Agent)?\s*[:\-–]\s*(.+)",
+                     raw.strip())
+        if not m:
+            continue
+        agent = _DISCUSSION_ALIASES.get(m.group(1).lower())
+        line = re.sub(r"\s+", " ", m.group(2)).strip().strip('"')
+        if agent and line and agent not in found:
+            found[agent] = clean_deflection(line[:400], agent)
+    fallback = {d["agent"]: d["text"] for d in _fallback_discussion(topic)}
+    return [{"agent": a, "label": AGENT_LABELS[a],
+             "text": found.get(a) or fallback[a],
+             "voice": AGENT_VOICES[a]} for a in DISCUSSION_AGENTS]
+
+
+def team_discussion(topic=""):
+    """Ek topic par team discussion script banao aur save karo.
+    Sirf EK Gemini call lagti hai (daily cap 50 me se 1); key/cap na ho
+    to fallback script, calls_used 0. Secret topic ho to None."""
+    topic = re.sub(r"\s+", " ", str(topic or "")).strip()[:200] \
+        or "aaj ki video ka plan"
+    if _SECRET_RE.search(topic):
+        return None
+    script, calls_used, demo = None, 0, True
+    if GEMINI_API_KEY and daily_count_ok():
+        names = ", ".join(AGENT_LABELS[a] for a in DISCUSSION_AGENTS)
+        system = (
+            "Tum Visal ki AI team ki meeting ki script likh rahe ho. Team: "
+            + names + ". Har agent ka kaam: Adam coordinator, Instagram "
+            "reel hook/caption, YouTube Shorts title/hook, Thumbnail cover, "
+            "Editor editing/loop. Natural boli-chaal wali Roman Hindi me "
+            "likho, kitab wali bhasha nahi. Har agent pichhle agent ki baat "
+            "par react karke bole — uska naam le, uski baat se agree ya "
+            "halki behes kare, credit par mazedaar nok-jhok ho, jaise asli "
+            "team meeting me hota hai. Visal ko kabhi-kabhi 'Sir' bolo. "
+            "Har line 1-2 chhoti line ki ho, awaaz me suni jayegi. "
+            "Views, paisa, orders ya kamai ka koi number mat banao — "
+            "confirm nahi hai to number bilkul nahi. Upload/post ho gaya "
+            "mat bolo, approval Visal dega. 'Maki sambhal legi' jaisi "
+            "taalna wali baat kabhi mat likho." + SAFETY)
+        prompt = (
+            f"Topic: {topic}\n"
+            "Isi kram me exactly 5 lines likho, har line is format me:\n"
+            "Adam: ...\nInstagram: ...\nYouTube: ...\n"
+            "Thumbnail: ...\nEditor: ...\n"
+            "Har agli line pichhli line par react kare. Sirf ye 5 lines, "
+            "aur kuch nahi.")
+        _state["count"] += 1
+        calls_used = 1
+        try:
+            script = parse_discussion_script(
+                _gemini_text(system, prompt, max_tokens=700), topic)
+            demo = False
+        except Exception:
+            script = None
+    if script is None:
+        script = _fallback_discussion(topic)
+        demo = True
+    # Har line save: topic + pichhle agent ki baat context me, taaki Maki ko
+    # agents-data me poori discussion mile aur yaad rahe kisne kya bola.
+    prev = None
+    for line in script:
+        context = f"[Team Discussion] Topic: {topic}"
+        if prev:
+            context += (f" | Pichhle {prev['label']} ne kaha: "
+                        f"{prev['text'][:200]}")
+        record_conversation(line["agent"], context, line["text"])
+        prev = line
+    return {"topic": topic, "script": script, "demo": demo,
+            "calls_used": calls_used, "used_today": _state["count"],
+            "daily_cap": DAILY_CAP,
+            "conversation": list(_conversation[-50:]),
+            "memory": list(_memory)}
 
 
 PAGE = """<!doctype html>
@@ -1286,6 +1432,7 @@ textarea{width:100%;box-sizing:border-box;padding:11px;border-radius:10px;font-s
 <button id="talk">📞 Voice Talk</button>
 <button id="callmaki" style="background:#d6336c;color:#fff">🌸 Maki ko Bulao</button>
 <button id="updateall" style="background:#7a4fd0;color:#fff">📋 Sabse Update Lo</button>
+<button id="discuss" style="background:#e8590c;color:#fff">🗣️ Team Discussion</button>
 </div>
 <p id="status"><small>Voice ke liye Chrome + mic permission chahiye. Password/OTP kabhi mat bolna.</small></p>
 <textarea id="box" rows="2" placeholder="Ya yahan likhkar agent ko bhejo..."></textarea><br><br>
@@ -1592,6 +1739,37 @@ $('updateall').onclick=async()=>{
  $('updateall').disabled=false;setStatus('✅ Team update poora ho gaya, Visal.');
  add('✅ Team update poora.','ai');
 };
+// --- Team Discussion: agents aapas me baat karein, ek dusre par react karke ---
+// Neeche wale box me topic likho (khaali ho to aaj ka plan), button dabao:
+// Adam, Instagram, YouTube, Thumbnail, Editor ek-ek karke apni alag awaaz me
+// bolenge, bolne wale ka tile hara chamkega. Poori discussion save hoti hai.
+$('discuss').onclick=async()=>{
+ const topic=box.value.trim()||'aaj ki video ka plan';
+ box.value='';
+ $('discuss').disabled=true;
+ add('🗣️ Team Discussion shuru — topic: '+topic,'ai');
+ setStatus('🗣️ Team discussion ki script ban rahi hai...');
+ let d=null;
+ try{
+  const r=await fetch('/api/discussion',{method:'POST',headers:{'Content-Type':'application/json'},
+   body:JSON.stringify({topic,memory:adamMemory,conversation:adamConversation})});
+  d=await r.json();
+  if(d.error){add('🗣️ '+d.error,'ai');setStatus(d.error);}
+ }catch(e){add('🗣️ Server se discussion nahi aayi. Net check karo.','ai');}
+ if(d&&Array.isArray(d.script)){
+  saveMemory(d.memory);saveConversation(d.conversation);
+  for(const line of d.script){
+   selectTile(line.agent,false);
+   add(line.label+': '+line.text,'ai');
+   history.push({role:'model',text:line.label+': '+line.text});
+   await new Promise(res=>speak(line.text,line.agent,res));
+  }
+  history=history.slice(-12);
+  add('✅ Team Discussion poori.','ai');
+  setStatus('✅ Team Discussion poori ho gayi, Visal.');
+ }
+ $('discuss').disabled=false;
+};
 </script></main></body></html>"""
 
 
@@ -1746,6 +1924,7 @@ class Handler(BaseHTTPRequestHandler):
                              "maki_pending": sum(1 for i in _maki_queue if i["status"] == "pending"),
                              "memory": "har baat save: server + phone browser (secret save nahi hota)",
                              "daily_update": "/api/daily-update (bina AI call, free)",
+                             "discussion": "/api/discussion (Team Discussion: Adam,Instagram,YouTube,Thumbnail,Editor aapas me react karke bole, ek Gemini call)",
                              "used_today": _state["count"], "daily_cap": DAILY_CAP})
         elif self.path in ("/intro", "/intro.html", "/maya"):
             body = INTRO_PAGE.encode()
@@ -1809,7 +1988,7 @@ class Handler(BaseHTTPRequestHandler):
                              "/api/memory", "/api/daily-update",
                              "/api/agent-data", "/api/agents-data",
                              "/api/create-agent", "/api/maki-queue",
-                             "/api/maki-reply"):
+                             "/api/maki-reply", "/api/discussion"):
             return self._json(404, {"error": "Page nahi mila."})
         if not rate_ok(self.client_address[0]):
             return self._json(429, {"error": "Bahut tez bhej rahe ho, 1 minute ruko."})
@@ -1890,6 +2069,16 @@ class Handler(BaseHTTPRequestHandler):
             payload = maki_queue_data()
             payload["answered"] = item
             return self._json(200, payload)
+        if self.path == "/api/discussion":
+            # Team Discussion: ek topic, paanch agents, sirf ek Gemini call.
+            merge_memory(data.get("memory") or [])
+            merge_conversation(data.get("conversation") or [])
+            result = team_discussion(str(data.get("topic", ""))[:200])
+            if result is None:
+                return self._json(400, {"error": "Is topic par discussion "
+                                        "nahi hogi, kyunki isme password/"
+                                        "OTP/secret jaisi cheez hai."})
+            return self._json(200, result)
         if self.path == "/api/daily-update":
             merge_memory(data.get("memory") or [])
             merge_conversation(data.get("conversation") or [])
