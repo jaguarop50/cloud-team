@@ -31,7 +31,7 @@ MAX_MESSAGE_CHARS = 4000
 MAX_HISTORY = 12
 
 AGENTS = {
-    "general": "Tum Adam ho, Visal ke cloud AI dost aur team coordinator. Maki tumhari main boss hai, baaki agents tumhare neeche kaam karte hain. Kaam samjho, sahi agent ko handoff batao, memory me rakhi baat yaad rakho aur short Roman Hindi/Hinglish me jawab do. Visal bole to tum khud naya agent bana sakte ho (jaise trend agent) — system use tile, alag awaaz aur role ke saath team me jod dega, isliye 'Maki ko bol deta hoon' mat bolo, khud banao. Khud upload/post/paisa/login kabhi mat karo.",
+    "general": "Tum Adam ho, Visal ke cloud AI dost aur team coordinator. Maki tumhari main boss hai aur baaki agents tumhare neeche kaam karte hain, par iska matlab ye nahi ki kaam Maki par taal do. Tumhara kaam hai KHUD sochna, KHUD plan banana aur jo kaam tum kar sakte ho woh KHUD karke dikhana: idea, script, caption, title, hashtags, din ka plan, search se trend, naya agent banana, team ko kaam baantna — ye sab order milte hi khud ready karke do, sirf baat mat karo. Har jawab me pehle batao tumne khud kya socha/kya ready kiya, phir agla step. 'Maki sambhal legi', 'Maki ko bol deta hoon', 'Maki dekh legi', 'ye Maki ka kaam hai' jaisi baat KABHI mat bolo — Visal ne saaf mana kiya hai, woh tumse kaam chahta hai, taalna nahi. Sirf bade kaam par Visal ki permission maango: upload/post, paisa kharch, login/account change, secret wali cheez. Permission maangne se pehle bhi woh kaam ready karke dikha do. Memory me rakhi baat yaad rakho aur short Roman Hindi/Hinglish me jawab do.",
     "maki": "Tum Team Update Meeting me Maki ki tile se bol rahe ho. Tum main coordinator ho: aaj ka kaam, kya ho gaya, kya bacha hai aur Visal ko kya karna hai — ye saaf batao. Confirm na ho to kaam ho gaya mat bolo.",
     "instagram": "Tum Instagram Agent ho. Har reel ke liye pehle 2 second ka hook, caption, taaze hashtags aur follow karne ki ek saaf wajah do. Fitness reel aur Daily Clips reel alag rakho. Original song/awaaz hook ho to use hatane ko kabhi mat bolo. Output: Hook / Caption / Hashtags / Follow wajah.",
     "youtube": "Tum YouTube Agent ho. Kahani Fitness story Shorts, VICE CITY X. Carry clips aur Zysoon song Shorts alag-alag rakho. Title me curiosity, pehle 2 second me payoff, aakhir me next-part hook do. Long cartoon video ki salah mat do, Shorts hi chalte hain. Output: Title / Hook / Schedule / Next step.",
@@ -83,6 +83,8 @@ MEETING_STYLE = (
     "Visal ko kabhi-kabhi 'Sir' bolo (har line me nahi), jaise: 'Sir, update ye hai...' "
     "Jawab chhota rakho, 2-4 line, kyunki ye awaaz me suna jayega. "
     "Halka sa humor kabhi-kabhi chalega, par kaam ki baat pehle. "
+    "Update me pehle ye batao ki tumne khud kya socha, kya plan banaya aur kya ready "
+    "kiya — kaam kisi aur par taal kar update mat do. "
     "Jo baat confirm nahi hai (views, orders, paisa) uska number mat banao; "
     "saaf bolo 'Sir, ye abhi confirm nahi hai, check karke batata hoon.' "
     "Aakhir me ek chhota next step ya Sir se ek sawaal bhi pooch sakte ho."
@@ -95,9 +97,14 @@ SAFETY = (
 
 TEAM_PLAYBOOK = (
     " Team ka order: Visal boss, phir Maki main, phir Adam, phir baaki agents. "
-    "Apna kaam khatam karke agle agent ko handoff batao, jaise Story -> Scene -> Editor -> "
-    "Thumbnail -> Upload Manager. Views, orders, paisa ya upload confirm na ho to number "
-    "ya daava mat banao. Ek baar me ek saaf next step do."
+    "Par order ka matlab kaam taalna nahi hai: jo kaam tum khud kar sakte ho — sochna, "
+    "plan, script, caption, title, idea, agent banana — woh khud karke dikhao, "
+    "'Maki sambhal legi' ya 'Maki ko bol deta hoon' kabhi mat bolo. Handoff tabhi batao "
+    "jab tumhara hissa ready ho jaye, jaise Story -> Scene -> Editor -> Thumbnail -> "
+    "Upload Manager, aur handoff ke saath apna ready kiya kaam bhi do. Sirf upload/post, "
+    "paisa, login ya account change jaise bade kaam par Visal ki permission maango, "
+    "us se pehle kaam ready karke dikhao. Views, orders, paisa ya upload confirm na ho "
+    "to number ya daava mat banao. Ek baar me ek saaf next step do."
 )
 IST = timezone(timedelta(hours=5, minutes=30))
 
@@ -234,9 +241,12 @@ def adam_think(topic=None):
         _state["count"] += 1
         prompt = (f"Tum Adam ho, Visal ke cloud agent. Topic: {topic}. "
                   "Internet search results:\n" + format_search(results) +
-                  "\nVisal ke liye ek chhota, kaam ka sujhav do (2-3 line, "
-                  "Roman Hindi). Source ka naam bhi likho. Koi upload/post "
-                  "khud mat karo, sirf sujhav do.")
+                  "\nKhud sochkar Visal ke liye ek chhota, kaam ka plan do "
+                  "(2-3 line, Roman Hindi): kya banana hai, pehla step tum "
+                  "khud kya ready karoge. Source ka naam bhi likho. "
+                  "'Maki sambhal legi' jaisi taalna wali baat kabhi mat bolo. "
+                  "Upload/post/paisa/login khud mat karo, uske liye Visal ki "
+                  "permission lagegi — baaki plan tumhara khud ka ho.")
         try:
             suggestion = call_gemini(prompt, [], "trend")
         except Exception:
@@ -398,17 +408,139 @@ def record_conversation(agent, user, reply=""):
     return item
 
 
-def conversation_context(limit=12):
-    """Adam ko pichli baatein yaad rahein, isliye prompt me recent turns jate hain."""
+def conversation_context(limit=12, include_unanswered=False):
+    """Adam/Maki ko pichli baatein yaad rahein, isliye recent turns jate hain.
+    Maki bridge me pending sawaal bhi context me jata hai."""
     if not _conversation:
         return ""
     lines = []
-    for turn in [t for t in _conversation if t["reply"]][-limit:]:
+    turns = _conversation if include_unanswered else \
+        [t for t in _conversation if t["reply"]]
+    for turn in turns[-limit:]:
         lines.append(f"- [{turn['time']}] Visal ne {turn['agent_label']} se "
                      f"kaha: {turn['user']}")
-        lines.append(f"  {turn['agent_label']} ka jawab: {turn['reply']}")
+        lines.append(f"  {turn['agent_label']} ka jawab: "
+                     f"{turn['reply'] or '(jawab abhi baaki hai)'}")
     return (" Room/chat me hui pichli baatein (Maki poochhe to yahi batao, "
             "isse aage kahani mat banao):\n" + "\n".join(lines))
+
+
+# --- Maki bridge: asli Maki room me live voice participant nahi ban sakti,
+# isliye sabse close system ye hai — Visal Maki tile / "Maki ko bulao" se
+# sawaal bhejta hai, woh queue me save hota hai (server + phone localStorage),
+# asli Maki bahar se /api/maki-queue padhkar pichhli baaton ke context ke saath
+# /api/maki-reply se jawab bhejti hai, aur room woh jawab Maki ki alag awaaz
+# me bolkar sunata hai. Real-time nahi hai, thoda delay hoga. Secret block hai.
+MAX_MAKI_QUEUE_ITEMS = 50
+_maki_queue = []
+_maki_counter = [0]
+
+
+def sanitize_maki_queue(items):
+    """Queue saaf karo: secret sawaal drop, secret jawab drop, id se dedupe.
+    Ek hi id ke do version hon to answered wala jeet-ta hai (jawab na khoye)."""
+    by_id, order = {}, []
+    for raw in (items or [])[-MAX_MAKI_QUEUE_ITEMS * 2:]:
+        if not isinstance(raw, dict):
+            continue
+        question = _clean_turn_text(raw.get("question", ""))
+        if not question or "save nahi hui" in question:
+            continue
+        reply = _clean_turn_text(raw.get("reply", ""), strict=False)
+        if "save nahi hui" in reply:
+            reply = ""
+        qid = str(raw.get("id", "")).strip()[:64] or \
+            "mq-" + str(abs(hash((question, raw.get("time", "")))))[:12]
+        item = {"id": qid, "question": question, "reply": reply,
+                "status": "answered" if reply else "pending",
+                "time": str(raw.get("time", "")).strip()[:32] or
+                _ist_now().strftime("%Y-%m-%d %H:%M:%S IST"),
+                "reply_time": str(raw.get("reply_time", "")).strip()[:32]}
+        if qid not in by_id:
+            by_id[qid] = item
+            order.append(qid)
+        elif reply and not by_id[qid]["reply"]:
+            by_id[qid] = item
+    return [by_id[qid] for qid in order][-MAX_MAKI_QUEUE_ITEMS:]
+
+
+def merge_maki_queue(items):
+    """Phone ki queue copy server se jodo (Render restart ke baad bhi rahe)."""
+    global _maki_queue
+    _maki_queue = sanitize_maki_queue(_maki_queue + sanitize_maki_queue(items))
+    return list(_maki_queue)
+
+
+def queue_maki_question(text):
+    """Visal ka sawaal asli Maki ke liye queue karo. Secret ho to None.
+    Sawaal conversation me bhi save hota hai, taaki Maki ko yaad rahe."""
+    question = _clean_turn_text(text)
+    if not question or "save nahi hui" in question:
+        return None
+    for item in _maki_queue:
+        if item["status"] == "pending" and \
+                item["question"].lower() == question.lower():
+            return item
+    _maki_counter[0] += 1
+    item = {"id": "mq-%d-%d" % (int(time.time()), _maki_counter[0]),
+            "question": question, "reply": "", "status": "pending",
+            "time": _ist_now().strftime("%Y-%m-%d %H:%M:%S IST"),
+            "reply_time": ""}
+    _maki_queue.append(item)
+    del _maki_queue[:-MAX_MAKI_QUEUE_ITEMS]
+    record_conversation("maki", question)
+    maybe_remember_from_message(question, agent="maki")
+    return item
+
+
+def answer_maki_question(reply, qid=""):
+    """Asli Maki ka jawab queue me lagao; room use Maki ki awaaz me bolega.
+    Jawab conversation me bhi save hota hai. Secret jawab ho to None."""
+    clean = _clean_turn_text(reply, strict=False)
+    if not clean or "save nahi hui" in clean:
+        return None
+    item = None
+    if qid:
+        item = next((i for i in _maki_queue if i["id"] == qid), None)
+    if item is None:
+        item = next((i for i in _maki_queue if i["status"] == "pending"),
+                    None)
+    if item is None:
+        _maki_counter[0] += 1
+        item = {"id": "mq-%d-%d" % (int(time.time()), _maki_counter[0]),
+                "question": "Maki ka seedha sandesh", "reply": "",
+                "status": "pending",
+                "time": _ist_now().strftime("%Y-%m-%d %H:%M:%S IST"),
+                "reply_time": ""}
+        _maki_queue.append(item)
+        del _maki_queue[:-MAX_MAKI_QUEUE_ITEMS]
+    item["reply"] = clean
+    item["status"] = "answered"
+    item["reply_time"] = _ist_now().strftime("%Y-%m-%d %H:%M:%S IST")
+    # Conversation ka wahi turn poora karo, warna naya turn banao.
+    for turn in reversed(_conversation):
+        if turn["agent"] == "maki" and not turn["reply"] and \
+                turn["user"].lower() == item["question"].lower():
+            turn["reply"] = clean
+            break
+    else:
+        record_conversation("maki", item["question"], clean)
+    return item
+
+
+def maki_queue_data():
+    """Asli Maki ke liye: pending sawaal + pichhli baatein context me,
+    taaki woh room ki baatein yaad rakhkar jawab de."""
+    pending = [i for i in _maki_queue if i["status"] == "pending"]
+    return {"queue": list(_maki_queue), "pending": pending,
+            "pending_count": len(pending),
+            "conversation": list(_conversation[-30:]),
+            "memory": list(_memory),
+            "context": conversation_context(limit=20,
+                                            include_unanswered=True),
+            "note": "Asli Maki room me live voice participant nahi hai; "
+                    "jawab /api/maki-reply se bhejo, room Maki ki awaaz me "
+                    "bol dega. Thoda delay hoga, real-time nahi hai."}
 
 
 def agent_data(agent):
@@ -449,7 +581,12 @@ def all_agents_data():
             "memory": list(_memory),
             "conversation": list(_conversation),
             "conversation_count": len(_conversation),
-            "memory_count": len(_memory)}
+            "memory_count": len(_memory),
+            "maki_queue": list(_maki_queue),
+            "maki_pending": [i for i in _maki_queue
+                             if i["status"] == "pending"],
+            "maki_pending_count": sum(1 for i in _maki_queue
+                                      if i["status"] == "pending")}
 
 
 # --- Adam khud naya agent bana sakta hai (command par auto-create).
@@ -638,6 +775,88 @@ def daily_update():
 
 
 
+# --- Deflection rok: Adam/agent kaam Maki par na taale.
+# Prompt me mana hai, phir bhi Gemini kabhi-kabhi "Maki boss sab sambhal
+# legi" bol deta hai. Ye safety net aisi line ko khud-kaam wali line se
+# badal deta hai, taaki Visal ko taalna nahi, plan mile.
+_DEFLECT_RES = [
+    # Maki ko/se/ke paas bol/bata/bhej/handoff kar deta hoon
+    re.compile(r"\bmaki\b[^.!?,;।]{0,40}?\b(bol|bata|keh|bhej|handoff|forward)"
+               r"\w*\s+(deta|deti|dunga|dungi|dete|doonga|doongi)\b", re.I),
+    re.compile(r"(माकी|माकी\s*बॉस)[^।.!?,;]{0,40}?(बोल|बता|कह|भेज)\w*\s*"
+               r"(देता|देती|दूंगा|दूँगा|दूंगी)\s*(हूँ|हूं)?"),
+    # Maki (boss) ... sambhal/dekh/kar/bana legi, rahi hai, deti hai
+    re.compile(r"\bmaki\b(\s+boss)?\b[^.!?,;।]{0,50}?\b"
+               r"((sambhal|sambhaal|dekh|kar|bana|handle|manage|check|draft|"
+               r"schedule|execution|script)\w*\s*"
+               r"(legi|degi|karegi|rahi\s+(hai|hain)|deti\s+(hai|hain)|"
+               r"karwa\w*\s+deti\s+(hai|hain)|kar\s+(degi|legi)|bana\s+degi)"
+               r"|sambhalegi|sambhaalegi|dekhegi|karegi|banayegi)\b", re.I),
+    re.compile(r"(माकी|माकी\s*बॉस)[^।.!?,;]{0,50}?"
+               r"((संभाल|देख|कर|बना|हैंडल)\w*\s*"
+               r"(लेगी|देगी|करेगी|रही\s+(है|हैं)|देती\s+(है|हैं))"
+               r"|संभालेगी|देखेगी|करेगी|बनाएगी)"),
+    # Ye Maki ka kaam hai / Maki ke hisse ka hai
+    re.compile(r"\b(ye|yeh|iska|uska|is|us)\b[^.!?,;।]{0,30}?\bmaki\b\s+"
+               r"(ka|ke|ki)\s+(kaam|hissa|zimmedari|responsibility)\b", re.I),
+    re.compile(r"ये\s+माकी\s+(का|के|की)\s+(काम|हिस्सा|ज़िम्मेदारी)"),
+    # Maki ko bhej do / Maki se karwa lo (order taalna)
+    re.compile(r"\bmaki\b\s+(ko|se|ke\s+paas)\b[^.!?,;।]{0,30}?\b"
+               r"(bhej|karwa|bol|bata|poochh|puchh)\w*\s+(do|lo|dijiye)\b", re.I),
+]
+
+
+def _is_deflection(clause):
+    return any(rx.search(clause) for rx in _DEFLECT_RES)
+
+
+def clean_deflection(reply, agent="general"):
+    """'Maki sambhal legi' type taalna hatao, khud-kaam wali line lagao.
+
+    Sirf taalna wali clause badalti hai; 'Maki meri boss hai' jaisi sach
+    baat waise hi rehti hai. Poora jawab hi taalna ho to khud plan wala
+    fallback jawab milta hai."""
+    text = str(reply or "").strip()
+    if not text:
+        return text
+    self_line = ("main khud ye kaam sambhalti hoon" if agent == "maki"
+                 else "main khud ye kaam karke deta hoon")
+    out_sentences = []
+    for sentence in re.split(r"(?<=[.!?।])\s+", text):
+        if not _is_deflection(sentence):
+            out_sentences.append(sentence)
+            continue
+        clauses = re.split(r"\s*[,;—–]\s*", sentence)
+        kept = []
+        for clause in clauses:
+            if _is_deflection(clause):
+                kept.append(self_line)
+            elif clause.strip():
+                kept.append(clause.strip())
+        # Lagatar do self_line ek kar do
+        deduped = []
+        for clause in kept:
+            if clause == self_line and deduped and deduped[-1] == self_line:
+                continue
+            deduped.append(clause)
+        joined = ", ".join(deduped).strip()
+        if joined:
+            joined = joined[0].upper() + joined[1:]
+            if joined[-1] not in ".!?।":
+                joined += "."
+            out_sentences.append(joined)
+    cleaned = " ".join(out_sentences).strip()
+    # Jawab sirf taalna tha, kuch kaam ka nahi bacha -> khud plan do
+    meaningful = re.sub(re.escape(self_line), "", cleaned, flags=re.I)
+    meaningful = re.sub(r"[^A-Za-z\u0900-\u097F]", "", meaningful)
+    if len(meaningful) < 12:
+        return ("Sir, ye kaam main khud sambhalta hoon. Mera plan: pehle "
+                "topic pakadta hoon, phir idea/script ready karke aapko "
+                "dikha deta hoon. Upload, paisa ya login wala bada step "
+                "aaye to hi aapse permission maangunga.")
+    return cleaned
+
+
 def call_gemini(message, history, agent, custom_prompt="", extra_context="", memory=None):
     created = _created_agents.get(str(agent).removeprefix("custom:"))
     base = (custom_prompt.strip()[:500] or (created or {}).get("role")
@@ -676,7 +895,8 @@ def call_gemini(message, history, agent, custom_prompt="", extra_context="", mem
     with urllib.request.urlopen(req, timeout=60) as resp:
         data = json.loads(resp.read().decode())
     parts = data["candidates"][0]["content"]["parts"]
-    return "".join(p.get("text", "") for p in parts).strip()
+    reply = "".join(p.get("text", "") for p in parts).strip()
+    return clean_deflection(reply, agent)
 
 
 PAGE = """<!doctype html>
@@ -1019,10 +1239,10 @@ textarea{width:100%;box-sizing:border-box;padding:11px;border-radius:10px;font-s
 </style></head><body><main>
 <div class="meeting-bar"><h2 style="margin:6px 0">🎥 Team Update Meeting</h2>
 <span><span class="live-dot"></span> <small>Meeting live • password nahi hai • sirf hamari team</small></span></div>
-<p><small>Tile par tap karo, phir mic dabakar bolo — har agent ki awaaz (pitch/speed) alag hai, bolne wale ka tile hara chamkega. Har baat memory me save hoti hai, taaki Maki baad me Adam se poochh sake. Sach ye hai: agents asli video participant nahi hain, unki awaaz is phone ke speaker se aati hai aur jawab neeche chat me bhi dikhta hai.</small></p>
+<p><small>Tile par tap karo, phir mic dabakar bolo — har agent ki awaaz (pitch/speed) alag hai, bolne wale ka tile hara chamkega. Har baat memory me save hoti hai, taaki Maki baad me Adam se poochh sake. Sach ye hai: agents asli video participant nahi hain, unki awaaz is phone ke speaker se aati hai aur jawab neeche chat me bhi dikhta hai. Asli Maki bhi room me live voice me nahi aa sakti — Maki tile ya "Maki ko Bulao" se sawaal bhejo, woh queue me save hoga, Maki bahar se padhkar jawab bhejegi aur jawab yahi Maki ki alag awaaz me sunai dega. Thoda delay hoga, real-time nahi hai. Room ki har baat save hoti hai, taaki Maki yaad rakhkar jawab de.</small></p>
 <div id="grid">
 <div class="tile boss" data-agent="" data-label="Visal"><span class="mic-ico">🎤</span><div class="avatar">👑</div><div class="tile-name">Visal</div><div class="tile-role">Boss</div><span class="tile-status" id="st-visal">🟢 Meeting me hai</span></div>
-<div class="tile" data-agent="maki" data-label="Maki"><span class="mic-ico">🎤</span><div class="avatar">🌸</div><div class="tile-name">Maki</div><div class="tile-role">Main Agent</div><span class="tile-status" id="st-maki">🟢 Ready</span></div>
+<div class="tile" data-agent="maki" data-label="Maki"><span class="mic-ico">🎤</span><div class="avatar">🌸</div><div class="tile-name">Maki</div><div class="tile-role">Main Agent • sawaal queue me jayega, jawab awaaz me aayega</div><span class="tile-status" id="st-maki">🟢 Ready</span></div>
 <div class="tile" data-agent="general" data-label="Adam"><span class="mic-ico">🎤</span><div class="avatar">☁️</div><div class="tile-name">Adam</div><div class="tile-role">Cloud Agent • search + sujhav</div><span class="tile-status" id="st-general">🟢 Ready</span></div>
 <div class="tile" data-agent="instagram" data-label="Instagram Agent"><span class="mic-ico">🎤</span><div class="avatar">📸</div><div class="tile-name">Instagram Agent</div><div class="tile-role">Reels • caption • hook</div><span class="tile-status" id="st-instagram">🟢 Ready</span></div>
 <div class="tile" data-agent="youtube" data-label="YouTube Agent"><span class="mic-ico">🎤</span><div class="avatar">▶️</div><div class="tile-name">YouTube Agent</div><div class="tile-role">Shorts • title • schedule</div><span class="tile-status" id="st-youtube">🟢 Ready</span></div>
@@ -1064,6 +1284,7 @@ textarea{width:100%;box-sizing:border-box;padding:11px;border-radius:10px;font-s
 <div class="controls">
 <button id="mic">🎤 Bolo</button>
 <button id="talk">📞 Voice Talk</button>
+<button id="callmaki" style="background:#d6336c;color:#fff">🌸 Maki ko Bulao</button>
 <button id="updateall" style="background:#7a4fd0;color:#fff">📋 Sabse Update Lo</button>
 </div>
 <p id="status"><small>Voice ke liye Chrome + mic permission chahiye. Password/OTP kabhi mat bolna.</small></p>
@@ -1249,6 +1470,8 @@ $('talk').onclick=()=>{talkMode=!talkMode;$('talk').classList.toggle('on',talkMo
  $('talk').textContent=talkMode?'⏹️ Voice Talk Band':'📞 Voice Talk';
  if(talkMode)startListen();else{stopListen();if('speechSynthesis' in window)speechSynthesis.cancel();speaking=false;clearTiles('speaking');setStatus('Voice Talk band.');}};
 function sendAgent(message,agentOverride){
+ const agent0=agentOverride||$('agent').value;
+ if(agent0==='maki'){selectTile('maki',false);return askMaki(message);}
  return new Promise(async resolve=>{
  const agent=agentOverride||$('agent').value;
  if(agentOverride)selectTile(agent,false);
@@ -1273,10 +1496,63 @@ function sendAgent(message,agentOverride){
  speak(reply,agent,resolve);
  });
 }
+// --- Maki bridge: sawaal queue me, asli Maki ka jawab awaaz me ---
+let makiQueue=[],makiSeen=[];
+try{makiQueue=JSON.parse(localStorage.getItem('makiQueue')||'[]');}catch(e){makiQueue=[];}
+try{makiSeen=JSON.parse(localStorage.getItem('makiSeenReplies')||'[]');}catch(e){makiSeen=[];}
+function saveMakiQueue(q){if(Array.isArray(q)){makiQueue=q;localStorage.setItem('makiQueue',JSON.stringify(q));}}
+function askMaki(message){
+ return new Promise(async resolve=>{
+  add('Visal → 🌸 Maki: '+message,'me');
+  setTile('maki','thinking','⏳ Maki ko bheja, jawab aayega');
+  setStatus('🌸 Sawaal asli Maki ko bhej raha hoon...');
+  let reply='Visal, tumhara sawaal asli Maki ko bhej diya hai. Main room me live voice me nahi hoon, thodi der lagegi — jawab aate hi yahi meri awaaz me sunai dega.';
+  try{
+   const r=await fetch('/api/maki-queue',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({question:message,queue:makiQueue,conversation:adamConversation,memory:adamMemory})});
+   const d=await r.json();
+   if(d.error)reply=d.error;
+   saveMakiQueue(d.queue);saveConversation(d.conversation);saveMemory(d.memory);
+  }catch(e){reply='Server tak sawaal nahi gaya. Net check karke phir bhejo.';}
+  add('🌸 Maki: '+reply,'ai');
+  history.push({role:'user',text:message},{role:'model',text:reply});history=history.slice(-12);
+  speak(reply,'maki',resolve);
+ });
+}
+let makiPolling=false;
+async function pollMaki(){
+ if(makiPolling||speaking)return;makiPolling=true;
+ try{
+  const r=await fetch('/api/maki-queue',{method:'POST',headers:{'Content-Type':'application/json'},
+   body:JSON.stringify({queue:makiQueue,conversation:adamConversation,memory:adamMemory})});
+  const d=await r.json();
+  saveMakiQueue(d.queue);saveConversation(d.conversation);saveMemory(d.memory);
+  for(const item of (d.queue||[])){
+   if(item.status==='answered'&&item.reply&&!makiSeen.includes(item.id)){
+    makiSeen.push(item.id);makiSeen=makiSeen.slice(-50);
+    localStorage.setItem('makiSeenReplies',JSON.stringify(makiSeen));
+    add('🌸 Maki ka jawab: '+item.reply,'ai');
+    setTile('maki','speaking','🔊 Maki bol rahi hai');
+    await new Promise(res=>speak(item.reply,'maki',res));
+   }
+  }
+  const pend=(d.queue||[]).filter(i=>i.status==='pending').length;
+  if(pend)setTile('maki','thinking','⏳ '+pend+' sawaal Maki ke paas hai');
+ }catch(e){}
+ makiPolling=false;
+}
+setInterval(pollMaki,8000);setTimeout(pollMaki,1500);
+$('callmaki').onclick=()=>{
+ selectTile('maki',false);
+ const m=box.value.trim();
+ if(m){box.value='';askMaki(m);return;}
+ setStatus('🌸 Maki select ho gayi. Mic se bolo ya neeche likho — sawaal asli Maki ko jayega, jawab thodi der me uski awaaz me aayega.');
+ startListen();
+};
 $('send').onclick=()=>{const m=box.value.trim();if(!m)return;box.value='';sendAgent(m);};
 // --- Sabse Update Lo: ek-ek karke har agent voice me update de ---
 $('updateall').onclick=async()=>{
- const order=[['maki','Sir ko team ka aaj ka update do, meeting style me.'],
+ const order=[['maki','Maki, team ka aaj ka update do.'],
   ['general','Sir ko adam ka aaj ka update do, meeting style me.'],
   ['instagram','Sir ko instagram ka aaj ka update do, meeting style me.'],
   ['youtube','Sir ko youtube ka aaj ka update do, meeting style me.'],
@@ -1422,6 +1698,9 @@ class Handler(BaseHTTPRequestHandler):
         elif parsed.path == "/api/agents-data":
             # Maki ke liye: saare agents ka data ek saath.
             self._json(200, all_agents_data())
+        elif parsed.path == "/api/maki-queue":
+            # Asli Maki ke liye: pending sawaal + pichhli baaton ka context.
+            self._json(200, maki_queue_data())
         elif self.path == "/health":
             self._json(200, {"ok": True, "demo": not bool(GEMINI_API_KEY),
                              "model": GEMINI_MODEL, "agents": sorted(AGENTS),
@@ -1436,6 +1715,8 @@ class Handler(BaseHTTPRequestHandler):
                              "created_agents": list(_created_agents),
                              "auto_create": "Adam command par naya agent khud banata hai (tile+voice+role)",
                              "agent_data": "/api/agent-data?agent=instagram | /api/agents-data",
+                             "maki_bridge": "/api/maki-queue (sawaal+context) | /api/maki-reply (jawab, room Maki ki awaaz me bolega; real-time nahi, thoda delay)",
+                             "maki_pending": sum(1 for i in _maki_queue if i["status"] == "pending"),
                              "memory": "har baat save: server + phone browser (secret save nahi hota)",
                              "daily_update": "/api/daily-update (bina AI call, free)",
                              "used_today": _state["count"], "daily_cap": DAILY_CAP})
@@ -1500,7 +1781,8 @@ class Handler(BaseHTTPRequestHandler):
                              "/api/search", "/api/think", "/api/inbox",
                              "/api/memory", "/api/daily-update",
                              "/api/agent-data", "/api/agents-data",
-                             "/api/create-agent"):
+                             "/api/create-agent", "/api/maki-queue",
+                             "/api/maki-reply"):
             return self._json(404, {"error": "Page nahi mila."})
         if not rate_ok(self.client_address[0]):
             return self._json(429, {"error": "Bahut tez bhej rahe ho, 1 minute ruko."})
@@ -1553,6 +1835,34 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json(400, {"error": "Agent nahi bana. Naam/kaam saaf likho, secret mat likho."})
             return self._json(200, {"created_agent": made,
                                     "custom_agents": list(_created_agents.values())})
+        if self.path == "/api/maki-queue":
+            # Room se sawaal queue karo / phone ki copy sync karke jawab lo.
+            merge_memory(data.get("memory") or [])
+            merge_conversation(data.get("conversation") or [])
+            merge_maki_queue(data.get("queue") or [])
+            question = str(data.get("question", "")).strip()
+            queued = queue_maki_question(question) if question else None
+            if question and queued is None:
+                return self._json(400, {"error": "Ye sawaal Maki ko nahi "
+                                        "jayega, kyunki isme password/OTP/"
+                                        "secret jaisi cheez hai.",
+                                        **maki_queue_data()})
+            payload = maki_queue_data()
+            payload["queued"] = queued
+            return self._json(200, payload)
+        if self.path == "/api/maki-reply":
+            # Asli Maki ka jawab; room polling me uthakar awaaz me bolega.
+            merge_maki_queue(data.get("queue") or [])
+            item = answer_maki_question(
+                str(data.get("reply", "")).strip(),
+                qid=str(data.get("id", "")).strip()[:64])
+            if item is None:
+                return self._json(400, {"error": "Jawab khaali hai ya usme "
+                                        "secret value hai, save nahi hua.",
+                                        **maki_queue_data()})
+            payload = maki_queue_data()
+            payload["answered"] = item
+            return self._json(200, payload)
         if self.path == "/api/daily-update":
             merge_memory(data.get("memory") or [])
             merge_conversation(data.get("conversation") or [])
@@ -1566,6 +1876,26 @@ class Handler(BaseHTTPRequestHandler):
         merge_memory(data.get("memory") or [])
         merge_conversation(data.get("conversation") or [])
         merge_created_agents(data.get("custom_agents") or [])
+        if agent == "maki":
+            # Maki tile = asli Maki ko sawaal, Gemini tile wala nakli jawab nahi.
+            queued = queue_maki_question(message)
+            if queued is None:
+                return self._json(400, {"error": "Ye sawaal Maki ko nahi "
+                                        "jayega, kyunki isme password/OTP/"
+                                        "secret jaisi cheez hai.",
+                                        "memory": list(_memory),
+                                        "conversation": list(_conversation[-50:]),
+                                        "maki_queue": list(_maki_queue)})
+            return self._json(200, {"reply":
+                "Visal, tumhara sawaal asli Maki ko bhej diya hai. Sach ye "
+                "hai ki main room me live voice me nahi hoon, isliye thodi "
+                "der lagegi — Maki ka jawab aate hi yahi, meri awaaz me, "
+                "sunai dega. Tab tak Adam aur team se kaam chalao.",
+                "demo": False, "queued": queued,
+                "memory": list(_memory),
+                "conversation": list(_conversation[-50:]),
+                "maki_queue": list(_maki_queue),
+                "custom_agents": list(_created_agents.values())})
         maybe_remember_from_message(message, agent=agent)
         # Har baat save: pehle Visal ki baat, jawab aate hi wahi turn poora.
         turn = record_conversation(agent, message)
