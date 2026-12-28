@@ -85,14 +85,31 @@ MEETING_STYLE = (
     "Halka sa humor kabhi-kabhi chalega, par kaam ki baat pehle. "
     "Update me pehle ye batao ki tumne khud kya socha, kya plan banaya aur kya ready "
     "kiya — kaam kisi aur par taal kar update mat do. "
-    "Jo baat confirm nahi hai (views, orders, paisa) uska number mat banao; "
-    "saaf bolo 'Sir, ye abhi confirm nahi hai, check karke batata hoon.' "
+    "Views, orders, paisa ka number kabhi mat banao. 'Confirm nahi hai, "
+    "check karke batata hoon' wali line SIRF tab bolo jab Visal khud "
+    "views/paisa/orders poochhe — tab saaf bolo 'Sir, ye abhi confirm "
+    "nahi hai, check karke batata hoon.' Bina poochhe har jawab ke "
+    "aakhir me ye line KABHI mat jodo; uski jagah apne kaam ki baat bolo. "
     "Aakhir me ek chhota next step ya Sir se ek sawaal bhi pooch sakte ho."
 )
 SAFETY = (
     " Password, OTP, PIN ya API key kabhi mat maango. "
     "Upload, post, paisa kharch ya account change se pehle Visal ki approval zaroor lo. "
     "Personal/secret baatein yahan share karne ko mat bolo."
+)
+# Room me asli screen/share area hai: video tabhi chalta hai jab asal
+# YouTube/video link mile. Adam ek baar bina player ke hi bol gaya tha
+# "Level Up video screen par play kar diya" aur Visal ko kuch dikha nahi —
+# isliye ye rule har agent ke prompt me jata hai.
+VIDEO_SCREEN_RULE = (
+    " Room me ek screen/share area hai jahan video chal sakta hai, par "
+    "video tabhi chalega jab tum jawab me asal YouTube ya video link doge "
+    "— link milte hi woh room ki screen par lag jayega. Bina link diye "
+    "'video play kar diya', 'screen par dikh raha hai', 'render preview "
+    "chala diya' jaisi baat KABHI mat bolo, kyunki woh jhooth hoga. "
+    "Link tumhare paas na ho to saaf bolo: 'Sir, video abhi screen par "
+    "nahi hai, link do to screen par laga dunga.' Render ya upload ho "
+    "gaya hai, ye bhi bina confirm hue mat bolo."
 )
 
 TEAM_PLAYBOOK = (
@@ -818,6 +835,190 @@ def daily_update():
 
 
 
+# --- Room screen/share: YouTube ya video link mile to screen par chalao.
+# Sirf pehchane hue link chalte hain (YouTube/Vimeo embed ya seedhi video
+# file), taaki koi bhi ajnabee page screen me na ghus jaye. Bina link ke
+# "video play kar diya" wala jhootha daava clean_false_video_claim rokta hai.
+_URL_RE = re.compile(r"https?://[^\s<>\"']+", re.I)
+_YOUTUBE_HOSTS = {"youtube.com", "www.youtube.com", "m.youtube.com",
+                  "music.youtube.com", "youtube-nocookie.com",
+                  "www.youtube-nocookie.com", "youtu.be", "www.youtu.be"}
+_VIDEO_FILE_EXTS = (".mp4", ".webm", ".ogg", ".ogv", ".mov", ".m4v")
+
+
+def _youtube_id(parsed):
+    host = (parsed.hostname or "").lower()
+    if host in ("youtu.be", "www.youtu.be"):
+        candidate = parsed.path.strip("/").split("/")[0]
+    elif parsed.path == "/watch":
+        candidate = urllib.parse.parse_qs(parsed.query).get("v", [""])[0]
+    else:
+        m = re.match(r"^/(?:shorts|live|embed|v)/([^/?#]+)", parsed.path)
+        candidate = m.group(1) if m else ""
+    return candidate if re.fullmatch(r"[A-Za-z0-9_-]{6,20}", candidate or "") \
+        else ""
+
+
+def parse_video_url(raw):
+    """Ek link ko room screen ke liye pehchano. Chal sakta ho to
+    {kind, url, embed_url} do, warna None. Sirf https chalta hai
+    (YouTube ka http link https embed ban jata hai)."""
+    url = str(raw or "").strip().rstrip(").,;!?।\"'")
+    if not url:
+        return None
+    try:
+        parsed = urllib.parse.urlparse(url)
+    except ValueError:
+        return None
+    host = (parsed.hostname or "").lower()
+    if host in _YOUTUBE_HOSTS:
+        video_id = _youtube_id(parsed)
+        if video_id:
+            return {"kind": "youtube", "url": url, "video_id": video_id,
+                    "embed_url": "https://www.youtube-nocookie.com/embed/"
+                                 + video_id + "?autoplay=1&rel=0"}
+        return None
+    if parsed.scheme != "https":
+        return None
+    if host in ("vimeo.com", "www.vimeo.com", "player.vimeo.com"):
+        m = re.search(r"/(\d{6,})", parsed.path)
+        if m:
+            return {"kind": "vimeo", "url": url, "video_id": m.group(1),
+                    "embed_url": "https://player.vimeo.com/video/"
+                                 + m.group(1) + "?autoplay=1"}
+        return None
+    if parsed.path.lower().endswith(_VIDEO_FILE_EXTS):
+        return {"kind": "file", "url": url, "embed_url": url}
+    return None
+
+
+def extract_video_link(text):
+    """Baat-cheet ke text me pehla chal sakne wala video link dhoondho."""
+    for match in _URL_RE.findall(str(text or "")):
+        video = parse_video_url(match)
+        if video:
+            return video
+    return None
+
+
+_FALSE_VIDEO_CLAIM_RES = [
+    re.compile(r"(video|preview|render|clip|short|reel)[^.!?।]{0,60}?"
+               r"(play kar diya|chala diya|screen par (laga|dikha) diya|"
+               r"screen par dikh raha|screen par chal raha)", re.I),
+    re.compile(r"(screen|स्क्रीन)\s*(par|पर)[^.!?।]{0,40}?"
+               r"(play|chal|dikh)\w*\s*(kar diya|diya|raha|रहा)", re.I),
+    re.compile(r"(वीडियो|विडियो)[^।.!?]{0,60}?"
+               r"(चला दिया|प्ले कर दिया|स्क्रीन पर दिखा दिया|"
+               r"स्क्रीन पर दिख रहा|स्क्रीन पर चल रहा)"),
+]
+
+
+def clean_false_video_claim(reply):
+    """Bina asal link ke 'video play kar diya' wala daava hatao.
+
+    Jawab me chal sakne wala link ho to daava sach hai (room use screen
+    par laga dega), jawab waise hi rehta hai. Link na ho to daava wali
+    line sach wali line se badal jati hai, baaki jawab bacha rehta hai."""
+    text = str(reply or "").strip()
+    if not text or extract_video_link(text):
+        return text
+    honest = ("Sir, video abhi screen par nahi chala hai — asal YouTube "
+              "ya video link mile to room ki screen par laga dunga")
+    out = []
+    for sentence in re.split(r"(?<=[.!?।])\s+", text):
+        if any(rx.search(sentence) for rx in _FALSE_VIDEO_CLAIM_RES):
+            out.append(honest + ".")
+        elif sentence.strip():
+            out.append(sentence.strip())
+    cleaned = []
+    for sentence in out:  # lagatar do sach-wali line ek kar do
+        if cleaned and sentence == honest + "." and \
+                cleaned[-1] == honest + ".":
+            continue
+        cleaned.append(sentence)
+    return " ".join(cleaned).strip() or text
+
+
+# --- Bina poochhe views/paisa disclaimer rok.
+# Agents har jawab ke aakhir me "Views ya paisa kitna bana, ye abhi
+# confirm nahi hai — check karke batata hoon" jod dete the, Visal ne
+# poochha ho ya na ho. Prompt me ab mana hai; ye safety net bina poochhe
+# aayi woh line hata deta hai. Visal khud views/paisa poochhe to line
+# rehti hai, kyunki tab wohi sahi jawab hai.
+_METRICS_WORD = (r"(?:views?|paisa|paise|orders?|kamai|earnings?|revenue|"
+                 r"subscribers?|followers?|likes?|व्यूज़?|पैसा|पैसे|कमाई|"
+                 r"ऑर्डर|सब्सक्राइबर|फॉलोअर|लाइक)")
+_METRICS_RE = re.compile(_METRICS_WORD, re.I)
+_ASKED_METRICS_RES = [
+    # metrics shabd ke paas sawaal wala shabd: "kitne views", "paisa aaya"
+    re.compile(r"(kitna|kitne|kitni|kya|kab|batao|bata|dikhao|aaya|aaye|"
+               r"hue|hua|mile|कितना|कितने|क्या|बताओ|आया|आए|हुए)"
+               r"[^.!?।]{0,30}?" + _METRICS_WORD, re.I),
+    re.compile(_METRICS_WORD + r"[^.!?।]{0,30}?"
+               r"(kitna|kitne|kitni|kya|kab|batao|bata|dikhao|aaya|aaye|"
+               r"hue|hua|mile|कितना|कितने|क्या|बताओ|आया|आए|हुए)", re.I),
+    # sirf "views?" / "paisa?" type chhota sawaal
+    re.compile(_METRICS_WORD + r"\s*\?", re.I),
+]
+_DISCLAIMER_RE = re.compile(
+    r"(confirm\s+nahi|कन्फर्म\s+नहीं|पता\s+नहीं|pata\s+nahi|"
+    r"(check|pata)\s+karke\s+(batata|batati|bata\s+dunga|bata\s+dungi|"
+    r"bata\s+doonga)|पता\s+करके\s+बताता|चेक\s+करके\s+बताता|"
+    r"dikh\s+nahi\s+raha|नहीं\s+दिख\s+रहा)", re.I)
+_CHECK_BATA_RE = re.compile(
+    r"((check|pata)\s+karke\s+(batata|batati|bata\s+dunga|bata\s+dungi|"
+    r"bata\s+doonga)|पता\s+करके\s+बताता|चेक\s+करके\s+बताता)", re.I)
+
+
+def _metrics_asked(text):
+    return any(rx.search(str(text or "")) for rx in _ASKED_METRICS_RES)
+
+
+def clean_unasked_metrics(reply, asked_text=""):
+    """Bina poochhe aayi views/paisa 'confirm nahi' line hatao.
+
+    Visal ne khud views/paisa/orders poochha ho to jawab waise hi
+    rehta hai. Na poochha ho to sirf disclaimer wali clause/line
+    hat ti hai, baaki kaam ki baat bachi rehti hai."""
+    text = str(reply or "").strip()
+    if not text or _metrics_asked(asked_text):
+        return text
+    if not (_METRICS_RE.search(text) and _DISCLAIMER_RE.search(text)):
+        return text
+    out_sentences = []
+    for sentence in re.split(r"(?<=[.!?।])\s+", text):
+        if not (_METRICS_RE.search(sentence)
+                and _DISCLAIMER_RE.search(sentence)):
+            if sentence.strip():
+                out_sentences.append(sentence.strip())
+            continue
+        kept = []
+        for clause in re.split(r"\s*[,;—–]\s*", sentence):
+            clause = clause.strip().rstrip(".!?।")
+            if not clause:
+                continue
+            if _CHECK_BATA_RE.search(clause):
+                continue
+            if _METRICS_RE.search(clause) and re.search(
+                    r"(confirm|check|pata|kitna|kitne|bana|dikha|"
+                    r"कन्फर्म|पता|कितना|कितने|कितनी|बना|दिखा|आए|आया)", clause, re.I):
+                continue
+            if re.search(r"(confirm\s+nahi|कन्फर्म\s+नहीं)", clause, re.I):
+                continue
+            kept.append(clause)
+        if kept:
+            joined = ", ".join(kept).strip()
+            joined = joined[0].upper() + joined[1:]
+            if joined[-1] not in ".!?।":
+                joined += "."
+            out_sentences.append(joined)
+    cleaned = " ".join(out_sentences).strip()
+    if not cleaned:
+        return ("Sir, main khud apne kaam par laga hoon, plan ready "
+                "karke aapko dikhata hoon.")
+    return cleaned
+
+
 # --- Deflection rok: Adam/agent kaam Maki par na taale.
 # Prompt me mana hai, phir bhi Gemini kabhi-kabhi "Maki boss sab sambhal
 # legi" bol deta hai. Ye safety net aisi line ko khud-kaam wali line se
@@ -921,10 +1122,12 @@ def _gemini_text(system, message, max_tokens=800):
 
 
 def call_gemini(message, history, agent, custom_prompt="", extra_context="", memory=None):
+    asked_text = message  # search results judne se pehle wala asal sawaal
     created = _created_agents.get(str(agent).removeprefix("custom:"))
     base = (custom_prompt.strip()[:500] or (created or {}).get("role")
             or AGENTS.get(agent, AGENTS["general"]))
-    system = base + TEAM_PLAYBOOK + MEETING_STYLE + SAFETY + memory_context(memory)
+    system = base + TEAM_PLAYBOOK + MEETING_STYLE + SAFETY \
+        + VIDEO_SCREEN_RULE + memory_context(memory)
     if extra_context:
         message = (message + "\n\n[Internet search results (DuckDuckGo)]:\n"
                    + extra_context +
@@ -959,7 +1162,8 @@ def call_gemini(message, history, agent, custom_prompt="", extra_context="", mem
         data = json.loads(resp.read().decode())
     parts = data["candidates"][0]["content"]["parts"]
     reply = "".join(p.get("text", "") for p in parts).strip()
-    return clean_deflection(reply, agent)
+    return clean_unasked_metrics(
+        clean_deflection(clean_false_video_claim(reply), agent), asked_text)
 
 
 # --- Team Discussion: agents aapas me baat karein, Amit ki AI team reel jaisa.
@@ -1021,7 +1225,8 @@ def parse_discussion_script(text, topic=""):
         agent = _DISCUSSION_ALIASES.get(m.group(1).lower())
         line = re.sub(r"\s+", " ", m.group(2)).strip().strip('"')
         if agent and line and agent not in found:
-            found[agent] = clean_deflection(line[:400], agent)
+            found[agent] = clean_unasked_metrics(clean_deflection(
+                clean_false_video_claim(line[:400]), agent), topic)
     fallback = {d["agent"]: d["text"] for d in _fallback_discussion(topic)}
     return [{"agent": a, "label": AGENT_LABELS[a],
              "text": found.get(a) or fallback[a],
@@ -1049,10 +1254,12 @@ def team_discussion(topic=""):
             "halki behes kare, credit par mazedaar nok-jhok ho, jaise asli "
             "team meeting me hota hai. Visal ko kabhi-kabhi 'Sir' bolo. "
             "Har line 1-2 chhoti line ki ho, awaaz me suni jayegi. "
-            "Views, paisa, orders ya kamai ka koi number mat banao — "
-            "confirm nahi hai to number bilkul nahi. Upload/post ho gaya "
+            "Views, paisa, orders ya kamai ka koi number mat banao, aur "
+            "'confirm nahi hai, check karke batata hoon' wali line bhi "
+            "mat likho — topic me views/paisa poochha hi nahi gaya ho to "
+            "uski baat hi mat karo. Upload/post ho gaya "
             "mat bolo, approval Visal dega. 'Maki sambhal legi' jaisi "
-            "taalna wali baat kabhi mat likho." + SAFETY
+            "taalna wali baat kabhi mat likho." + SAFETY + VIDEO_SCREEN_RULE
             + memory_context())
         prompt = (
             f"Topic: {topic}\n"
@@ -1445,6 +1652,14 @@ textarea{width:100%;box-sizing:border-box;padding:11px;border-radius:10px;font-s
 .controls{position:sticky;bottom:0;background:rgba(17,17,17,.96);padding:10px 0;display:flex;gap:10px;flex-wrap:wrap;z-index:5}
 .controls button{flex:1;min-width:140px;border-radius:999px}
 #join{background:#2e9e5b;color:#fff}
+/* --- Screen / video share area --- */
+#screenwrap{background:#1c1c1c;border:2px solid #333;border-radius:16px;padding:12px;margin:12px 0}
+#screen{aspect-ratio:16/9;background:#000;border-radius:12px;overflow:hidden;display:flex;align-items:center;justify-content:center;text-align:center}
+#screen iframe,#screen video{width:100%;height:100%;border:0;display:block}
+#screen .empty{padding:20px;color:#aaa}
+#videourl{flex:3;min-width:200px}
+#videoshow{background:#d43a2f;color:#fff}
+#videostop{background:#444;color:#fff}
 </style></head><body><main>
 <div class="meeting-bar"><h2 style="margin:6px 0">🎥 Team Update Meeting</h2>
 <span><span class="live-dot"></span> <small>Meeting live • password nahi hai • sirf hamari team</small></span></div>
@@ -1457,6 +1672,16 @@ textarea{width:100%;box-sizing:border-box;padding:11px;border-radius:10px;font-s
 <div class="tile" data-agent="youtube" data-label="YouTube Agent"><span class="mic-ico">🎤</span><div class="avatar">▶️</div><div class="tile-name">YouTube Agent</div><div class="tile-role">Shorts • title • schedule</div><span class="tile-status" id="st-youtube">🟢 Ready</span></div>
 <div class="tile" data-agent="thumbnail" data-label="Thumbnail Agent"><span class="mic-ico">🎤</span><div class="avatar">🖼️</div><div class="tile-name">Thumbnail Agent</div><div class="tile-role">Cover • bada text</div><span class="tile-status" id="st-thumbnail">🟢 Ready</span></div>
 <div class="tile" data-agent="editor" data-label="Editor Agent"><span class="mic-ico">🎤</span><div class="avatar">✂️</div><div class="tile-name">Editor Agent</div><div class="tile-role">Editing • hook • loop</div><span class="tile-status" id="st-editor">🟢 Ready</span></div>
+</div>
+<div id="screenwrap">
+<h3 style="margin:4px 0">🖥️ Screen — Video Yahan Chalega</h3>
+<div id="screen"><p class="empty">Abhi screen khaali hai.<br>Neeche YouTube ya video link daalo, video yahi chalega.<br>Agent apne jawab me video link dega to woh bhi khud yahi lag jayega.</p></div>
+<div class="row">
+<input id="videourl" placeholder="YouTube ya video link yahan daalo (jaise youtube.com/watch?v=...)">
+<button id="videoshow" type="button">▶️ Screen Par Chalao</button>
+<button id="videostop" type="button">⏹️ Band Karo</button>
+</div>
+<p><small><b>Sach baat:</b> video tabhi chalega jab asal link milega. Agent bina link diye "video play kar diya" bole to woh sach nahi hoga — ab use aisa bolna mana hai, link dega tabhi screen par dikhega.</small></p>
 </div>
 <div class="row">
 <input id="name" placeholder="Tumhara naam (jaise Visal)" value="Visal">
@@ -1562,6 +1787,73 @@ if(!$('room').value)$('room').value='visal-cloud-team-'+Math.random().toString(3
 function setStatus(t){statusEl.textContent=t;}
 function add(text,cls){const d=document.createElement('div');d.className='msg '+cls;d.textContent=text;log.appendChild(d);log.scrollTop=log.scrollHeight;}
 add('Namaste Visal! Team Update Meeting me sab hazir hain. Mic khud khula hai — bas bolo, jiska naam loge woh jawab dega.','ai');
+// --- Screen/share: YouTube ya video link mile to screen par chalao ---
+// Sirf pehchane hue link chalte hain (YouTube/Vimeo embed ya seedhi video
+// file). Agent jawab me link de, Visal link bheje, ya neeche link daale —
+// teeno haal me video upar wali screen par lag jata hai.
+function parseVideoUrl(raw){
+ const url=String(raw||'').trim().replace(/[).,;!?।"']+$/,'');
+ if(!url)return null;
+ let u;try{u=new URL(url);}catch(e){return null;}
+ const host=u.hostname.toLowerCase();
+ const ytHosts=['youtube.com','www.youtube.com','m.youtube.com','music.youtube.com','youtube-nocookie.com','www.youtube-nocookie.com','youtu.be','www.youtu.be'];
+ if(ytHosts.includes(host)){
+  let id='';
+  if(host==='youtu.be'||host==='www.youtu.be')id=u.pathname.replace(/^\\//,'').split('/')[0];
+  else if(u.pathname==='/watch')id=u.searchParams.get('v')||'';
+  else{const m=u.pathname.match(/^\\/(?:shorts|live|embed|v)\\/([^/?#]+)/);id=m?m[1]:'';}
+  if(/^[A-Za-z0-9_-]{6,20}$/.test(id))
+   return {kind:'youtube',url:url,video_id:id,embed_url:'https://www.youtube-nocookie.com/embed/'+id+'?autoplay=1&rel=0'};
+  return null;}
+ if(u.protocol!=='https:')return null;
+ if(['vimeo.com','www.vimeo.com','player.vimeo.com'].includes(host)){
+  const m=u.pathname.match(/\\/(\\d{6,})/);
+  if(m)return {kind:'vimeo',url:url,video_id:m[1],embed_url:'https://player.vimeo.com/video/'+m[1]+'?autoplay=1'};
+  return null;}
+ if(/\\.(mp4|webm|ogg|ogv|mov|m4v)$/i.test(u.pathname))
+  return {kind:'file',url:url,embed_url:url};
+ return null;
+}
+function showVideo(video,label){
+ const v=(typeof video==='string')?parseVideoUrl(video):video;
+ if(!v||!v.embed_url)return false;
+ const screen=$('screen');screen.innerHTML='';
+ if(v.kind==='file'){
+  const el=document.createElement('video');
+  el.src=v.embed_url;el.controls=true;el.autoplay=true;el.playsInline=true;
+  screen.appendChild(el);
+ }else{
+  const el=document.createElement('iframe');
+  el.src=v.embed_url;el.title='Room screen video';
+  el.allow='autoplay; encrypted-media; picture-in-picture; fullscreen';
+  el.allowFullscreen=true;el.referrerPolicy='strict-origin-when-cross-origin';
+  screen.appendChild(el);
+ }
+ try{localStorage.setItem('roomVideo',JSON.stringify(v));}catch(e){}
+ setStatus('🖥️ Video screen par lag gaya'+(label?' — '+label:'')+'. Awaaz na aaye to video par tap karke play dabao.');
+ add('🖥️ Screen par video: '+v.url,'ai');
+ screen.scrollIntoView({behavior:'smooth',block:'center'});
+ return true;
+}
+function showVideoFromText(text,label){
+ const urls=String(text||'').match(/https?:\\/\\/[^\\s<>"']+/gi)||[];
+ for(const raw of urls){const v=parseVideoUrl(raw);if(v)return showVideo(v,label);}
+ return false;
+}
+$('videoshow').onclick=()=>{
+ const raw=$('videourl').value.trim();
+ if(!raw){setStatus('Pehle YouTube ya video link daalo.');return;}
+ if(showVideo(raw,'tumne link diya'))$('videourl').value='';
+ else setStatus('Ye link screen par nahi chalega. YouTube link ya seedha video link (mp4/webm) daalo.');
+};
+$('videourl').addEventListener('keydown',e=>{if(e.key==='Enter')$('videoshow').click();});
+$('videostop').onclick=()=>{
+ $('screen').innerHTML='<p class="empty">Screen band ho gayi. Naya link daalo to video phir chalega.</p>';
+ try{localStorage.removeItem('roomVideo');}catch(e){}
+ setStatus('⏹️ Screen band ho gayi.');
+};
+try{const savedVideo=JSON.parse(localStorage.getItem('roomVideo')||'null');
+ if(savedVideo&&savedVideo.embed_url)showVideo(savedVideo,'pichhla video');}catch(e){}
 // --- Meeting tiles: click = agent select, status + speaking highlight ---
 function tileOf(agent){return document.querySelector('.tile[data-agent="'+agent+'"]');}
 function setTile(agent,state,text){
@@ -1736,6 +2028,7 @@ $('talk').onclick=()=>{talkMode=!talkMode;syncTalkBtn();
   if('speechSynthesis' in window)speechSynthesis.cancel();speaking=false;
   clearTiles('speaking');setStatus('⏹️ Sunna band ho gaya. Phir baat karni ho to ek tap se shuru karo.');}};
 function sendAgent(message,agentOverride){
+ showVideoFromText(message,'tumne link bheja');
  const agent0=agentOverride||$('agent').value;
  if(agent0==='maki'){selectTile('maki',false);return askMaki(message);}
  return new Promise(async resolve=>{
@@ -1752,6 +2045,7 @@ function sendAgent(message,agentOverride){
     route_by_name:!agentOverride,
     agent_prompt:agent.startsWith('custom:')?(customAgents[agent.slice(7)]||''):''})});
   const d=await r.json();reply=d.reply||d.error||'Kuch gadbad hui.';saveMemory(d.memory);saveConversation(d.conversation);
+  if(d.video)showVideo(d.video,'agent ne link diya');else showVideoFromText(reply,'agent ne link diya');
   if(d.routed_agent&&d.routed_agent!==agent){agent=d.routed_agent;selectTile(agent,false);
    setStatus('🎯 Naam suna — '+(d.agent_label||agent)+' pehle jawab dega.');}
   if(d.maki_queue)saveMakiQueue(d.maki_queue);
@@ -1776,6 +2070,7 @@ try{makiQueue=JSON.parse(localStorage.getItem('makiQueue')||'[]');}catch(e){maki
 try{makiSeen=JSON.parse(localStorage.getItem('makiSeenRepliesV2')||'[]');}catch(e){makiSeen=[];}
 function saveMakiQueue(q){if(Array.isArray(q)){makiQueue=q;localStorage.setItem('makiQueue',JSON.stringify(q));}}
 function askMaki(message){
+ showVideoFromText(message,'tumne link bheja');
  return new Promise(async resolve=>{
   add('Visal → 🌸 Maki: '+message,'me');
   setTile('maki','thinking','⏳ Maki ko bheja, jawab aayega');
@@ -1820,6 +2115,7 @@ async function pollMaki(){
     makiSeen.push(item.id);makiSeen=makiSeen.slice(-50);
     localStorage.setItem('makiSeenRepliesV2',JSON.stringify(makiSeen));
     add('🌸 Maki ka jawab: '+item.reply,'ai');
+    showVideoFromText(item.reply,'Maki ne link diya');
     setStatus('🌸 Maki ka jawab aa gaya — log me hai, awaaz me bhi sunega.');
     makiSpeakQueue.push(item);drainMakiSpeak();
    }
@@ -1877,6 +2173,7 @@ $('discuss').onclick=async()=>{
   for(const line of d.script){
    selectTile(line.agent,false);
    add(line.label+': '+line.text,'ai');
+   showVideoFromText(line.text,line.label+' ne link diya');
    history.push({role:'model',text:line.label+': '+line.text});
    await new Promise(res=>speak(line.text,line.agent,res));
   }
@@ -2047,6 +2344,7 @@ class Handler(BaseHTTPRequestHandler):
                              "memory": "har baat save: server + phone browser (secret save nahi hota)",
                              "daily_update": "/api/daily-update (bina AI call, free)",
                              "discussion": "/api/discussion (Team Discussion: Adam,Instagram,YouTube,Thumbnail,Editor aapas me react karke bole, ek Gemini call)",
+                             "video_screen": "/room screen/share area: YouTube/video link daalo ya agent jawab me link de to screen par chalega; bina link 'video play kar diya' bolna mana hai",
                              "used_today": _state["count"], "daily_cap": DAILY_CAP})
         elif self.path in ("/intro", "/intro.html", "/maya"):
             body = INTRO_PAGE.encode()
@@ -2252,6 +2550,10 @@ class Handler(BaseHTTPRequestHandler):
             turn["reply"] = _clean_turn_text(
                 payload.get("reply") or payload.get("error") or "",
                 strict=False)
+            # Room screen: jawab me link ho to woh, warna Visal ke bheje
+            # message wala link — screen par wahi chalega.
+            payload["video"] = extract_video_link(
+                payload.get("reply") or "") or extract_video_link(message)
             payload["memory"] = list(_memory)
             payload["conversation"] = list(_conversation[-50:])
             payload["custom_agents"] = list(_created_agents.values())
