@@ -114,6 +114,10 @@ textarea{width:100%;box-sizing:border-box;padding:12px;border-radius:10px;font-s
 select,input{padding:10px;border-radius:8px;margin:6px 0}
 button{width:100%;padding:14px;border:0;border-radius:10px;background:#f5b301;font-size:17px;font-weight:700}
 small{color:#aaa}
+.row{display:flex;gap:10px}.row button{flex:1}
+#mic{background:#2e9e5b;color:#fff}#mic.listening{background:#d43a2f}
+#talk{background:#2456a6;color:#fff}#talk.on{background:#d43a2f}
+#vstatus{color:#9fd6ae;min-height:20px}
 </style></head><body><main>
 <h2>☁️ Visal Cloud AI</h2>
 <p><small id="mode"></small></p>
@@ -129,8 +133,11 @@ small{color:#aaa}
 </select></label>
 <input id="pw" type="password" placeholder="App password (agar set hai)" style="width:100%;box-sizing:border-box">
 <div id="chat"></div><br>
-<textarea id="box" rows="3" placeholder="Yahan likho... password/OTP kabhi mat likhna"></textarea><br><br>
-<button id="send">Bhejo</button>
+<textarea id="box" rows="3" placeholder="Yahan likho ya mic dabakar bolo... password/OTP kabhi mat bolna"></textarea><br><br>
+<div class="row"><button id="send">Bhejo</button>
+<button id="mic">🎤 Bolo</button></div><br>
+<button id="talk">📞 Voice Talk Shuru Karo (bolna + sunna)</button>
+<p id="vstatus"><small>Voice ke liye Chrome me kholo aur mic ki permission do.</small></p>
 <hr><h3>🎬 Script se Video Plan</h3>
 <input id="vtitle" placeholder="Video title (khali chhodo to hook se banega)" style="width:100%;box-sizing:border-box">
 <input id="vchannel" placeholder="Channel naam (jaise Kahani Fitness)" style="width:100%;box-sizing:border-box">
@@ -146,17 +153,88 @@ fetch('/health').then(r=>r.json()).then(d=>{
 });
 function add(text,cls){const d=document.createElement('div');d.className='msg '+cls;d.textContent=text;chat.appendChild(d);chat.scrollTop=chat.scrollHeight;}
 add('Namaste Visal! Main tumhara cloud agent hoon. Kya kaam hai?','ai');
-document.getElementById('send').onclick=async()=>{
- const message=box.value.trim(); if(!message)return;
- add(message,'me'); box.value='';
- const r=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},
-  body:JSON.stringify({message,history,agent:document.getElementById('agent').value,
-   password:document.getElementById('pw').value})});
- const d=await r.json();
- const reply=d.reply||d.error||'Kuch gadbad hui.';
+// --- Voice Talk: browser speech recognition (Hindi) + TTS (Hindi) ---
+const vstatus=document.getElementById('vstatus'),micBtn=document.getElementById('mic'),
+ talkBtn=document.getElementById('talk');
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+let talkMode=false,rec=null,listening=false,speaking=false;
+function setStatus(t){vstatus.textContent=t;}
+function hindiVoice(){
+ const vs=speechSynthesis.getVoices();
+ return vs.find(v=>v.lang&&v.lang.toLowerCase().startsWith('hi'))
+     ||vs.find(v=>/hindi/i.test(v.name))||null;
+}
+if('speechSynthesis' in window)speechSynthesis.onvoiceschanged=()=>{};
+function speak(text,done){
+ if(!('speechSynthesis' in window)){if(done)done();return;}
+ speechSynthesis.cancel();
+ const clean=text.replace(/[*#_`>]/g,'').slice(0,600);
+ const u=new SpeechSynthesisUtterance(clean);
+ u.lang='hi-IN'; const v=hindiVoice(); if(v)u.voice=v; u.rate=1;
+ speaking=true; setStatus('🔊 Agent bol raha hai...');
+ u.onend=u.onerror=()=>{speaking=false;
+  if(talkMode){setStatus('🎤 Sun raha hoon, bolo...');startListen();}
+  else setStatus('Voice band hai. Bolo dabao ya Voice Talk shuru karo.');
+  if(done)done();};
+ speechSynthesis.speak(u);
+}
+function startListen(){
+ if(!SR){setStatus('Is browser me voice nahi chalegi. Chrome me kholo.');return;}
+ if(listening||speaking)return;
+ rec=new SR(); rec.lang='hi-IN'; rec.interimResults=true; rec.continuous=false;
+ let finalText='';
+ rec.onresult=e=>{
+  let interim='';
+  for(const res of e.results){
+   if(res.isFinal)finalText+=res[0].transcript; else interim+=res[0].transcript;
+  }
+  box.value=(finalText+interim).trim();
+ };
+ rec.onerror=e=>{
+  listening=false; micBtn.classList.remove('listening'); micBtn.textContent='🎤 Bolo';
+  if(e.error==='not-allowed')setStatus('Mic ki permission nahi mili. Browser setting me mic allow karo.');
+  else if(e.error==='no-speech'&&talkMode){setStatus('Awaaz nahi aayi, phir sun raha hoon...');setTimeout(startListen,600);}
+  else setStatus('Voice me dikkat: '+e.error+'. Dobara try karo.');
+ };
+ rec.onend=()=>{
+  listening=false; micBtn.classList.remove('listening'); micBtn.textContent='🎤 Bolo';
+  const text=finalText.trim()||box.value.trim();
+  if(text){box.value='';sendMessage(text,true);}
+  else if(talkMode&&!speaking)setTimeout(startListen,600);
+ };
+ listening=true; micBtn.classList.add('listening'); micBtn.textContent='⏹️ Ruko';
+ setStatus('🎤 Sun raha hoon, Hindi me bolo...');
+ try{rec.start();}catch(e){listening=false;}
+}
+function stopListen(){if(rec&&listening){try{rec.stop();}catch(e){}}}
+micBtn.onclick=()=>{ if(listening)stopListen(); else {talkMode=false;talkBtn.classList.remove('on');talkBtn.textContent='📞 Voice Talk Shuru Karo (bolna + sunna)';startListen();} };
+talkBtn.onclick=()=>{
+ talkMode=!talkMode;
+ talkBtn.classList.toggle('on',talkMode);
+ talkBtn.textContent=talkMode?'⏹️ Voice Talk Band Karo':'📞 Voice Talk Shuru Karo (bolna + sunna)';
+ if(talkMode){setStatus('Voice Talk on hai. Bolo, jawab awaaz me milega.');startListen();}
+ else{stopListen();if('speechSynthesis' in window)speechSynthesis.cancel();speaking=false;setStatus('Voice Talk band ho gaya.');}
+};
+async function sendMessage(message,fromVoice){
+ add(message,'me');
+ setStatus('Soch raha hoon...');
+ let reply;
+ try{
+  const r=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},
+   body:JSON.stringify({message,history,agent:document.getElementById('agent').value,
+    password:document.getElementById('pw').value})});
+  const d=await r.json();
+  reply=d.reply||d.error||'Kuch gadbad hui.';
+ }catch(e){reply='Server se jawab nahi aaya. Net check karo.';}
  add(reply,'ai');
  history.push({role:'user',text:message},{role:'model',text:reply});
  history=history.slice(-12);
+ if(fromVoice||talkMode)speak(reply);
+ else setStatus('Jawab aa gaya.');
+}
+document.getElementById('send').onclick=()=>{
+ const message=box.value.trim(); if(!message)return;
+ box.value=''; sendMessage(message,false);
 };
 function vbody(){return {script:document.getElementById('vscript').value,
  title:document.getElementById('vtitle').value,
@@ -195,6 +273,7 @@ class Handler(BaseHTTPRequestHandler):
             self._json(200, {"ok": True, "demo": not bool(GEMINI_API_KEY),
                              "model": GEMINI_MODEL, "agents": sorted(AGENTS),
                              "ffmpeg": bool(shutil.which("ffmpeg")),
+                             "voice": "browser-hi-IN",
                              "used_today": _state["count"], "daily_cap": DAILY_CAP})
         elif self.path in ("/", "/index.html"):
             body = PAGE.encode()
