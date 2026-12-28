@@ -97,19 +97,23 @@ SAFETY = (
     "Upload, post, paisa kharch ya account change se pehle Visal ki approval zaroor lo. "
     "Personal/secret baatein yahan share karne ko mat bolo."
 )
-# Room me asli screen/share area hai: video tabhi chalta hai jab asal
-# YouTube/video link mile. Adam ek baar bina player ke hi bol gaya tha
-# "Level Up video screen par play kar diya" aur Visal ko kuch dikha nahi —
-# isliye ye rule har agent ke prompt me jata hai.
+# Room me asli screen hai jahan AI ki APNI banayi (render hui) video
+# chalti hai — YouTube/link wala section Visal ne hatwa diya. Adam ek baar
+# bina player ke hi bol gaya tha "Level Up video screen par play kar diya"
+# aur Visal ko kuch dikha nahi — isliye ye rule har agent ke prompt me hai.
 VIDEO_SCREEN_RULE = (
-    " Room me ek screen/share area hai jahan video chal sakta hai, par "
-    "video tabhi chalega jab tum jawab me asal YouTube ya video link doge "
-    "— link milte hi woh room ki screen par lag jayega. Bina link diye "
-    "'video play kar diya', 'screen par dikh raha hai', 'render preview "
-    "chala diya' jaisi baat KABHI mat bolo, kyunki woh jhooth hoga. "
-    "Link tumhare paas na ho to saaf bolo: 'Sir, video abhi screen par "
-    "nahi hai, link do to screen par laga dunga.' Render ya upload ho "
-    "gaya hai, ye bhi bina confirm hue mat bolo."
+    " Room me ek screen hai jahan hamari AI team ki apni banayi video "
+    "chalti hai. Visal bole 'video banao' ya 'video dikhao' to Editor "
+    "render pipeline se draft MP4 banata hai aur wohi video bina koi "
+    "link daale khud room ki screen par chal jati hai. YouTube ya koi "
+    "link maangna mana hai — screen par link wala section hai hi nahi. "
+    "Render asal me na hua ho to 'video play kar diya', 'screen par "
+    "dikh raha hai', 'render preview chala diya' jaisi baat KABHI mat "
+    "bolo, kyunki woh jhooth hoga. Video abhi bana na ho to saaf bolo: "
+    "'Sir, video abhi screen par nahi chala hai — bolo to Editor abhi "
+    "banakar screen par laga dega.' Ye draft caption-card video hota "
+    "hai, final anime/clip video mat bolo. Upload ho gaya hai, ye bhi "
+    "bina confirm hue mat bolo."
 )
 
 TEAM_PLAYBOOK = (
@@ -646,7 +650,8 @@ def all_agents_data():
             "maki_pending": [i for i in _maki_queue
                              if i["status"] == "pending"],
             "maki_pending_count": sum(1 for i in _maki_queue
-                                      if i["status"] == "pending")}
+                                      if i["status"] == "pending"),
+            "room_video": room_video_meta()}
 
 
 # --- Adam khud naya agent bana sakta hai (command par auto-create).
@@ -835,70 +840,148 @@ def daily_update():
 
 
 
-# --- Room screen/share: YouTube ya video link mile to screen par chalao.
-# Sirf pehchane hue link chalte hain (YouTube/Vimeo embed ya seedhi video
-# file), taaki koi bhi ajnabee page screen me na ghus jaye. Bina link ke
-# "video play kar diya" wala jhootha daava clean_false_video_claim rokta hai.
-_URL_RE = re.compile(r"https?://[^\s<>\"']+", re.I)
-_YOUTUBE_HOSTS = {"youtube.com", "www.youtube.com", "m.youtube.com",
-                  "music.youtube.com", "youtube-nocookie.com",
-                  "www.youtube-nocookie.com", "youtu.be", "www.youtu.be"}
-_VIDEO_FILE_EXTS = (".mp4", ".webm", ".ogg", ".ogv", ".mov", ".m4v")
+# --- Room screen: AI ki apni banayi video (YouTube/link section hata diya).
+# Visal ne bola link wala section nahi chahiye — agent/Editor video banaye
+# to wohi room me dikhe. Render pipeline (video_pipeline) ka draft MP4
+# server par rakha jata hai, /api/room-video/file se serve hota hai, aur
+# room polling (/api/room-video/latest) se nayi video khud screen par
+# chal jati hai — koi link daalna nahi padta. Bina render hue "video play
+# kar diya" wala jhootha daava clean_false_video_claim rokta hai.
+# Sach: ye caption-card draft hai, final anime/clip video nahi; server
+# restart par rakhi video chali jayegi (free hosting, paid storage nahi).
+_room_video = {"meta": None, "data": b""}
+_room_video_lock = threading.Lock()
+_room_video_counter = [0]
 
 
-def _youtube_id(parsed):
-    host = (parsed.hostname or "").lower()
-    if host in ("youtu.be", "www.youtu.be"):
-        candidate = parsed.path.strip("/").split("/")[0]
-    elif parsed.path == "/watch":
-        candidate = urllib.parse.parse_qs(parsed.query).get("v", [""])[0]
-    else:
-        m = re.match(r"^/(?:shorts|live|embed|v)/([^/?#]+)", parsed.path)
-        candidate = m.group(1) if m else ""
-    return candidate if re.fullmatch(r"[A-Za-z0-9_-]{6,20}", candidate or "") \
-        else ""
+def room_video_meta():
+    """Screen par lagi AI video ki jaankari (bytes nahi), warna None."""
+    with _room_video_lock:
+        return dict(_room_video["meta"]) if _room_video["meta"] else None
 
 
-def parse_video_url(raw):
-    """Ek link ko room screen ke liye pehchano. Chal sakta ho to
-    {kind, url, embed_url} do, warna None. Sirf https chalta hai
-    (YouTube ka http link https embed ban jata hai)."""
-    url = str(raw or "").strip().rstrip(").,;!?।\"'")
-    if not url:
-        return None
+def store_room_video(data, title="", agent="editor", scenes=0):
+    """Render hui MP4 ko room screen ki video bana do aur meta do."""
+    if not data:
+        raise ValueError("Video khaali hai, screen par nahi lagega.")
+    with _room_video_lock:
+        _room_video_counter[0] += 1
+        vid = "rv-%d-%d" % (int(time.time()), _room_video_counter[0])
+        meta = {"id": vid, "kind": "ai",
+                "title": str(title or "AI ki banayi video")[:120],
+                "agent": str(agent or "editor")[:60],
+                "agent_label": AGENT_LABELS.get(
+                    str(agent or "editor"),
+                    str(agent or "editor").removeprefix("custom:")),
+                "scenes": int(scenes or 0), "bytes": len(data),
+                "time": _ist_now().strftime("%Y-%m-%d %H:%M:%S IST"),
+                "url": "/api/room-video/file?id=" + vid,
+                "embed_url": "/api/room-video/file?id=" + vid,
+                "note": "AI team ki render hui draft video hai "
+                        "(caption-card), final anime/clip nahi. "
+                        "Upload nahi hua hai."}
+        _room_video["meta"], _room_video["data"] = meta, bytes(data)
+        return dict(meta)
+
+
+def room_video_bytes(vid=""):
+    """Serve karne ke liye (meta, mp4 bytes); galat id par (None, b"")."""
+    with _room_video_lock:
+        meta = _room_video["meta"]
+        if not meta or (vid and vid != meta["id"]):
+            return None, b""
+        return dict(meta), _room_video["data"]
+
+
+def render_room_video(script, title="", agent="editor",
+                      platform="youtube", channel=""):
+    """Script se draft MP4 render karke seedha room screen par lagao."""
+    plan = video_pipeline.make_video_plan(
+        str(script or "")[:8000], str(title or "")[:200],
+        str(platform or "youtube")[:30], str(channel or "")[:80])
+    with tempfile.TemporaryDirectory() as tmp:
+        out = os.path.join(tmp, "draft.mp4")
+        video_pipeline.render_video(plan["scenes"], out)
+        with open(out, "rb") as fh:
+            data = fh.read()
+    meta = store_room_video(
+        data, title=title or plan["upload"]["title"], agent=agent,
+        scenes=len(plan["scenes"]))
+    return meta, plan
+
+
+_VIDEO_ASK_RE = re.compile(
+    r"(video|reel|short|clip|वीडियो|विडियो|रील|शॉर्ट)", re.I)
+_VIDEO_MAKE_RE = re.compile(
+    r"(banao|bana\s*do|bana\s*kar|banakar|banake|render|dikhao|"
+    r"dikha\s*do|chalao|chala\s*do|screen\s*par\s*(lagao|chalao|dikhao)|"
+    r"बनाओ|बना\s*दो|बनाकर|दिखाओ|दिखा\s*दो|चलाओ|रेंडर)", re.I)
+
+
+def wants_ai_video(message):
+    """Visal ne video banane/dikhane ko bola? Sirf plan/script maanga ho
+    to render nahi hoga — woh baat-cheet se milega."""
+    text = str(message or "")
+    if _SECRET_RE.search(text):
+        return False
+    if not (_VIDEO_ASK_RE.search(text) and _VIDEO_MAKE_RE.search(text)):
+        return False
+    if re.search(r"(plan|script|स्क्रिप्ट|प्लान)\s*(banao|likho|do|बनाओ|लिखो)",
+                 text, re.I) and not re.search(
+                     r"(dikhao|chalao|render|दिखाओ|चलाओ|रेंडर)", text, re.I):
+        return False
+    return True
+
+
+def script_from_message(message, title=""):
+    """Video ke liye script nikalo: kai line di hon to wohi, warna topic
+    se chhoti kahani script. Command wale shabd script me nahi ghuste."""
+    text = str(message or "").strip()
+    lines = [ln.strip(" -•\t") for ln in text.splitlines() if ln.strip()]
+    body = [ln for ln in lines[1:] if len(ln) > 3] if len(lines) > 1 else []
+    if len(body) >= 2:
+        return "\n".join(body[:8])
+    if ":" in text:
+        tail = text.split(":", 1)[1].strip()
+        if len(tail) >= 25:
+            return tail
+    topic = re.sub(
+        r"(?i)\b(editor|adam|maki|bhai|sir|video|reel|short|clip|banao|"
+        r"bana|do|dikhao|dikha|chalao|chala|render|screen|par|lagao|"
+        r"please|kripya|ek|mujhe|mere|liye|wala|wali)\b", " ", text)
+    topic = re.sub(r"[^A-Za-z0-9\u0900-\u097F ]", " ", topic)
+    topic = re.sub(r"\s+", " ", topic).strip()[:60] or \
+        str(title or "").strip()[:60] or "mehnat ki kahani"
+    return (f"{topic} — ye kahani ek middle-class ladke ki hai\n"
+            "Jeb khaali thi, gym ka paisa nahi tha\n"
+            "Phir bhi woh roz mehnat karta raha, rukna nahi seekha\n"
+            "Sabne suna success ki kahani, bheed taali baja rahi thi\n"
+            "Agla part kal — tum bhi bina gym shuru kar sakte ho?")
+
+
+def make_ai_video_from_message(message, agent="editor"):
+    """Chat ke order par video render karke screen par lagao.
+    (meta, reply) do; render fail ho to meta None aur sach wala reply."""
+    title = ""
+    m = re.search(r"[\"“]([^\"”]{2,60})[\"”]", str(message or ""))
+    if m:
+        title = m.group(1)
     try:
-        parsed = urllib.parse.urlparse(url)
-    except ValueError:
-        return None
-    host = (parsed.hostname or "").lower()
-    if host in _YOUTUBE_HOSTS:
-        video_id = _youtube_id(parsed)
-        if video_id:
-            return {"kind": "youtube", "url": url, "video_id": video_id,
-                    "embed_url": "https://www.youtube-nocookie.com/embed/"
-                                 + video_id + "?autoplay=1&rel=0"}
-        return None
-    if parsed.scheme != "https":
-        return None
-    if host in ("vimeo.com", "www.vimeo.com", "player.vimeo.com"):
-        m = re.search(r"/(\d{6,})", parsed.path)
-        if m:
-            return {"kind": "vimeo", "url": url, "video_id": m.group(1),
-                    "embed_url": "https://player.vimeo.com/video/"
-                                 + m.group(1) + "?autoplay=1"}
-        return None
-    if parsed.path.lower().endswith(_VIDEO_FILE_EXTS):
-        return {"kind": "file", "url": url, "embed_url": url}
-    return None
-
-
-def extract_video_link(text):
-    """Baat-cheet ke text me pehla chal sakne wala video link dhoondho."""
-    for match in _URL_RE.findall(str(text or "")):
-        video = parse_video_url(match)
-        if video:
-            return video
-    return None
+        meta, _plan = render_room_video(
+            script_from_message(message, title), title=title,
+            agent=agent if agent in AGENTS else "editor")
+    except Exception as e:
+        return None, ("Sir, video banane ki koshish ki par render fail "
+                      "ho gaya (" + str(e)[:160] + "). Screen par abhi "
+                      "kuch nahi chala hai, jhooth nahi bolunga. "
+                      "Ek baar phir bolo, dobara try karta hoon.")
+    return meta, (
+        "Sir, ho gaya! Maine khud video banakar room ki screen par "
+        "laga diya hai — bina koi link daale wahi chalega. "
+        f"Video: {meta['title']} ({meta['scenes']} scene). "
+        "Sach ye hai ki ye caption-card draft hai, final anime/clip "
+        "video nahi, aur upload bhi nahi hua hai. Dekho aur batao, "
+        "kya badalna hai?")
 
 
 _FALSE_VIDEO_CLAIM_RES = [
@@ -913,17 +996,18 @@ _FALSE_VIDEO_CLAIM_RES = [
 ]
 
 
-def clean_false_video_claim(reply):
-    """Bina asal link ke 'video play kar diya' wala daava hatao.
+def clean_false_video_claim(reply, video_ready=False):
+    """Bina asal render ke 'video play kar diya' wala daava hatao.
 
-    Jawab me chal sakne wala link ho to daava sach hai (room use screen
-    par laga dega), jawab waise hi rehta hai. Link na ho to daava wali
-    line sach wali line se badal jati hai, baaki jawab bacha rehta hai."""
+    video_ready sach ho (render karke screen par lagaya gaya ho) to
+    daava sach hai, jawab waise hi rehta hai. Warna daava wali line
+    sach wali line se badal jati hai, baaki jawab bacha rehta hai."""
     text = str(reply or "").strip()
-    if not text or extract_video_link(text):
+    if not text or video_ready:
         return text
-    honest = ("Sir, video abhi screen par nahi chala hai — asal YouTube "
-              "ya video link mile to room ki screen par laga dunga")
+    honest = ("Sir, video abhi screen par nahi chala hai — bolo "
+              "'Editor, video banao', render hote hi bina link daale "
+              "screen par khud chal jayega")
     out = []
     for sentence in re.split(r"(?<=[.!?।])\s+", text):
         if any(rx.search(sentence) for rx in _FALSE_VIDEO_CLAIM_RES):
@@ -1607,7 +1691,7 @@ document.getElementById('vrender').onclick=async()=>{
  if(!r.ok){const d=await r.json().catch(()=>({}));out.textContent=d.error||'Render fail hua.';return;}
  const blob=await r.blob(); const a=document.createElement('a');
  a.href=URL.createObjectURL(blob); a.download='cloud-video-draft.mp4'; a.click();
- out.textContent='Draft video download ho gaya. Ye caption-card draft hai, asli clip lagne par final banega.';
+ out.textContent='Draft video download ho gaya aur room ki screen par bhi lag gaya hai. Ye caption-card draft hai, asli clip lagne par final banega.';
 };
 </script></main></body></html>"""
 
@@ -1652,13 +1736,12 @@ textarea{width:100%;box-sizing:border-box;padding:11px;border-radius:10px;font-s
 .controls{position:sticky;bottom:0;background:rgba(17,17,17,.96);padding:10px 0;display:flex;gap:10px;flex-wrap:wrap;z-index:5}
 .controls button{flex:1;min-width:140px;border-radius:999px}
 #join{background:#2e9e5b;color:#fff}
-/* --- Screen / video share area --- */
+/* --- Screen: AI ki apni banayi video (link wala section nahi hai) --- */
 #screenwrap{background:#1c1c1c;border:2px solid #333;border-radius:16px;padding:12px;margin:12px 0}
-#screen{aspect-ratio:16/9;background:#000;border-radius:12px;overflow:hidden;display:flex;align-items:center;justify-content:center;text-align:center}
-#screen iframe,#screen video{width:100%;height:100%;border:0;display:block}
+#screen{min-height:220px;background:#000;border-radius:12px;overflow:hidden;display:flex;align-items:center;justify-content:center;text-align:center}
+#screen video{width:100%;max-height:72vh;border:0;display:block;background:#000}
 #screen .empty{padding:20px;color:#aaa}
-#videourl{flex:3;min-width:200px}
-#videoshow{background:#d43a2f;color:#fff}
+#makevideo{background:#d43a2f;color:#fff}
 #videostop{background:#444;color:#fff}
 </style></head><body><main>
 <div class="meeting-bar"><h2 style="margin:6px 0">🎥 Team Update Meeting</h2>
@@ -1674,14 +1757,13 @@ textarea{width:100%;box-sizing:border-box;padding:11px;border-radius:10px;font-s
 <div class="tile" data-agent="editor" data-label="Editor Agent"><span class="mic-ico">🎤</span><div class="avatar">✂️</div><div class="tile-name">Editor Agent</div><div class="tile-role">Editing • hook • loop</div><span class="tile-status" id="st-editor">🟢 Ready</span></div>
 </div>
 <div id="screenwrap">
-<h3 style="margin:4px 0">🖥️ Screen — Video Yahan Chalega</h3>
-<div id="screen"><p class="empty">Abhi screen khaali hai.<br>Neeche YouTube ya video link daalo, video yahi chalega.<br>Agent apne jawab me video link dega to woh bhi khud yahi lag jayega.</p></div>
+<h3 style="margin:4px 0">🖥️ Screen — AI Ki Banayi Video</h3>
+<div id="screen"><p class="empty">Abhi screen khaali hai.<br>Editor ko bolo "video banao" — AI apni banayi video yahi dikhayega.<br>Koi link daalna nahi padega.</p></div>
 <div class="row">
-<input id="videourl" placeholder="YouTube ya video link yahan daalo (jaise youtube.com/watch?v=...)">
-<button id="videoshow" type="button">▶️ Screen Par Chalao</button>
+<button id="makevideo" type="button">🎬 Editor Se Video Banwao</button>
 <button id="videostop" type="button">⏹️ Band Karo</button>
 </div>
-<p><small><b>Sach baat:</b> video tabhi chalega jab asal link milega. Agent bina link diye "video play kar diya" bole to woh sach nahi hoga — ab use aisa bolna mana hai, link dega tabhi screen par dikhega.</small></p>
+<p><small><b>Sach baat:</b> yahan sirf hamari AI team ki render hui draft video chalegi (caption-card draft, final anime/clip nahi). Video bante hi bina link daale khud screen par aa jayegi. Agent bina render kiye "video play kar diya" bole to woh sach nahi hoga — ab use aisa bolna mana hai.</small></p>
 </div>
 <div class="row">
 <input id="name" placeholder="Tumhara naam (jaise Visal)" value="Visal">
@@ -1787,73 +1869,65 @@ if(!$('room').value)$('room').value='visal-cloud-team-'+Math.random().toString(3
 function setStatus(t){statusEl.textContent=t;}
 function add(text,cls){const d=document.createElement('div');d.className='msg '+cls;d.textContent=text;log.appendChild(d);log.scrollTop=log.scrollHeight;}
 add('Namaste Visal! Team Update Meeting me sab hazir hain. Mic khud khula hai — bas bolo, jiska naam loge woh jawab dega.','ai');
-// --- Screen/share: YouTube ya video link mile to screen par chalao ---
-// Sirf pehchane hue link chalte hain (YouTube/Vimeo embed ya seedhi video
-// file). Agent jawab me link de, Visal link bheje, ya neeche link daale —
-// teeno haal me video upar wali screen par lag jata hai.
-function parseVideoUrl(raw){
- const url=String(raw||'').trim().replace(/[).,;!?।"']+$/,'');
- if(!url)return null;
- let u;try{u=new URL(url);}catch(e){return null;}
- const host=u.hostname.toLowerCase();
- const ytHosts=['youtube.com','www.youtube.com','m.youtube.com','music.youtube.com','youtube-nocookie.com','www.youtube-nocookie.com','youtu.be','www.youtu.be'];
- if(ytHosts.includes(host)){
-  let id='';
-  if(host==='youtu.be'||host==='www.youtu.be')id=u.pathname.replace(/^\\//,'').split('/')[0];
-  else if(u.pathname==='/watch')id=u.searchParams.get('v')||'';
-  else{const m=u.pathname.match(/^\\/(?:shorts|live|embed|v)\\/([^/?#]+)/);id=m?m[1]:'';}
-  if(/^[A-Za-z0-9_-]{6,20}$/.test(id))
-   return {kind:'youtube',url:url,video_id:id,embed_url:'https://www.youtube-nocookie.com/embed/'+id+'?autoplay=1&rel=0'};
-  return null;}
- if(u.protocol!=='https:')return null;
- if(['vimeo.com','www.vimeo.com','player.vimeo.com'].includes(host)){
-  const m=u.pathname.match(/\\/(\\d{6,})/);
-  if(m)return {kind:'vimeo',url:url,video_id:m[1],embed_url:'https://player.vimeo.com/video/'+m[1]+'?autoplay=1'};
-  return null;}
- if(/\\.(mp4|webm|ogg|ogv|mov|m4v)$/i.test(u.pathname))
-  return {kind:'file',url:url,embed_url:url};
- return null;
-}
-function showVideo(video,label){
- const v=(typeof video==='string')?parseVideoUrl(video):video;
- if(!v||!v.embed_url)return false;
+// --- Screen: AI ki apni banayi video, bina link daale ---
+// Editor/agent render kare to video server par rakhi jati hai; room
+// polling se nayi video khud screen par chal jati hai. YouTube/link
+// wala section hata diya gaya hai — yahan sirf AI ki video chalegi.
+let currentVideoId='';
+try{currentVideoId=localStorage.getItem('roomVideoStopped')||'';}catch(e){}
+function showAiVideo(video,label){
+ if(!video||!video.id||!video.url)return false;
+ if(video.id===currentVideoId&&$('screen').querySelector('video'))return true;
+ currentVideoId=video.id;
+ try{localStorage.removeItem('roomVideoStopped');}catch(e){}
  const screen=$('screen');screen.innerHTML='';
- if(v.kind==='file'){
-  const el=document.createElement('video');
-  el.src=v.embed_url;el.controls=true;el.autoplay=true;el.playsInline=true;
-  screen.appendChild(el);
- }else{
-  const el=document.createElement('iframe');
-  el.src=v.embed_url;el.title='Room screen video';
-  el.allow='autoplay; encrypted-media; picture-in-picture; fullscreen';
-  el.allowFullscreen=true;el.referrerPolicy='strict-origin-when-cross-origin';
-  screen.appendChild(el);
- }
- try{localStorage.setItem('roomVideo',JSON.stringify(v));}catch(e){}
- setStatus('🖥️ Video screen par lag gaya'+(label?' — '+label:'')+'. Awaaz na aaye to video par tap karke play dabao.');
- add('🖥️ Screen par video: '+v.url,'ai');
+ const el=document.createElement('video');
+ el.src=video.url;el.controls=true;el.autoplay=true;el.playsInline=true;
+ el.loop=true;el.title=video.title||'AI ki banayi video';
+ screen.appendChild(el);
+ const playPromise=el.play&&el.play();
+ if(playPromise&&playPromise.catch)playPromise.catch(()=>{});
+ setStatus('🖥️ AI ki banayi video screen par chal gayi'+(label?' — '+label:'')+'. Awaaz na aaye to video par tap karke play dabao.');
+ add('🖥️ Screen par AI video: '+(video.title||'draft video')+' ('+(video.agent_label||'Editor')+' ne banaya)','ai');
  screen.scrollIntoView({behavior:'smooth',block:'center'});
  return true;
 }
-function showVideoFromText(text,label){
- const urls=String(text||'').match(/https?:\\/\\/[^\\s<>"']+/gi)||[];
- for(const raw of urls){const v=parseVideoUrl(raw);if(v)return showVideo(v,label);}
- return false;
+let roomVideoPolling=false;
+async function pollRoomVideo(){
+ if(roomVideoPolling)return;roomVideoPolling=true;
+ try{
+  const r=await fetch('/api/room-video/latest');
+  const d=await r.json();
+  if(d.video&&d.video.id!==currentVideoId)
+   showAiVideo(d.video,'nayi video bani hai');
+ }catch(e){}
+ roomVideoPolling=false;
 }
-$('videoshow').onclick=()=>{
- const raw=$('videourl').value.trim();
- if(!raw){setStatus('Pehle YouTube ya video link daalo.');return;}
- if(showVideo(raw,'tumne link diya'))$('videourl').value='';
- else setStatus('Ye link screen par nahi chalega. YouTube link ya seedha video link (mp4/webm) daalo.');
+setInterval(pollRoomVideo,5000);setTimeout(pollRoomVideo,1200);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)pollRoomVideo();});
+window.addEventListener('focus',pollRoomVideo);
+$('makevideo').onclick=async()=>{
+ const topic=box.value.trim();box.value='';
+ $('makevideo').disabled=true;
+ setStatus('🎬 Editor video bana raha hai, thoda ruko...');
+ add('Visal: Editor, video banao'+(topic?' — '+topic:''),'me');
+ try{
+  const r=await fetch('/api/room-video/render',{method:'POST',headers:{'Content-Type':'application/json'},
+   body:JSON.stringify({topic:topic,agent:'editor'})});
+  const d=await r.json();
+  if(d.video){showAiVideo(d.video,'Editor ne banaya');
+   add('Editor Agent: Sir, video banakar screen par laga diya hai. Ye caption-card draft hai, final anime/clip nahi. Dekho aur batao kya badalna hai?','ai');}
+  else{add('Editor Agent: '+(d.error||'Video nahi bana.'),'ai');setStatus(d.error||'Video nahi bana.');}
+ }catch(e){add('Editor Agent: Server tak baat nahi gayi. Net check karo.','ai');}
+ $('makevideo').disabled=false;
 };
-$('videourl').addEventListener('keydown',e=>{if(e.key==='Enter')$('videoshow').click();});
 $('videostop').onclick=()=>{
- $('screen').innerHTML='<p class="empty">Screen band ho gayi. Naya link daalo to video phir chalega.</p>';
- try{localStorage.removeItem('roomVideo');}catch(e){}
+ const el=$('screen').querySelector('video');
+ if(el){el.pause();}
+ $('screen').innerHTML='<p class="empty">Screen band ho gayi.<br>Editor ko bolo "video banao", nayi AI video yahi chalegi.</p>';
+ try{localStorage.setItem('roomVideoStopped',currentVideoId);}catch(e){}
  setStatus('⏹️ Screen band ho gayi.');
 };
-try{const savedVideo=JSON.parse(localStorage.getItem('roomVideo')||'null');
- if(savedVideo&&savedVideo.embed_url)showVideo(savedVideo,'pichhla video');}catch(e){}
 // --- Meeting tiles: click = agent select, status + speaking highlight ---
 function tileOf(agent){return document.querySelector('.tile[data-agent="'+agent+'"]');}
 function setTile(agent,state,text){
@@ -2028,7 +2102,6 @@ $('talk').onclick=()=>{talkMode=!talkMode;syncTalkBtn();
   if('speechSynthesis' in window)speechSynthesis.cancel();speaking=false;
   clearTiles('speaking');setStatus('⏹️ Sunna band ho gaya. Phir baat karni ho to ek tap se shuru karo.');}};
 function sendAgent(message,agentOverride){
- showVideoFromText(message,'tumne link bheja');
  const agent0=agentOverride||$('agent').value;
  if(agent0==='maki'){selectTile('maki',false);return askMaki(message);}
  return new Promise(async resolve=>{
@@ -2045,7 +2118,7 @@ function sendAgent(message,agentOverride){
     route_by_name:!agentOverride,
     agent_prompt:agent.startsWith('custom:')?(customAgents[agent.slice(7)]||''):''})});
   const d=await r.json();reply=d.reply||d.error||'Kuch gadbad hui.';saveMemory(d.memory);saveConversation(d.conversation);
-  if(d.video)showVideo(d.video,'agent ne link diya');else showVideoFromText(reply,'agent ne link diya');
+  if(d.video)showAiVideo(d.video,'agent ne banaya');
   if(d.routed_agent&&d.routed_agent!==agent){agent=d.routed_agent;selectTile(agent,false);
    setStatus('🎯 Naam suna — '+(d.agent_label||agent)+' pehle jawab dega.');}
   if(d.maki_queue)saveMakiQueue(d.maki_queue);
@@ -2070,7 +2143,6 @@ try{makiQueue=JSON.parse(localStorage.getItem('makiQueue')||'[]');}catch(e){maki
 try{makiSeen=JSON.parse(localStorage.getItem('makiSeenRepliesV2')||'[]');}catch(e){makiSeen=[];}
 function saveMakiQueue(q){if(Array.isArray(q)){makiQueue=q;localStorage.setItem('makiQueue',JSON.stringify(q));}}
 function askMaki(message){
- showVideoFromText(message,'tumne link bheja');
  return new Promise(async resolve=>{
   add('Visal → 🌸 Maki: '+message,'me');
   setTile('maki','thinking','⏳ Maki ko bheja, jawab aayega');
@@ -2115,7 +2187,6 @@ async function pollMaki(){
     makiSeen.push(item.id);makiSeen=makiSeen.slice(-50);
     localStorage.setItem('makiSeenRepliesV2',JSON.stringify(makiSeen));
     add('🌸 Maki ka jawab: '+item.reply,'ai');
-    showVideoFromText(item.reply,'Maki ne link diya');
     setStatus('🌸 Maki ka jawab aa gaya — log me hai, awaaz me bhi sunega.');
     makiSpeakQueue.push(item);drainMakiSpeak();
    }
@@ -2173,7 +2244,6 @@ $('discuss').onclick=async()=>{
   for(const line of d.script){
    selectTile(line.agent,false);
    add(line.label+': '+line.text,'ai');
-   showVideoFromText(line.text,line.label+' ne link diya');
    history.push({role:'model',text:line.label+': '+line.text});
    await new Promise(res=>speak(line.text,line.agent,res));
   }
@@ -2312,9 +2382,51 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
+    def _room_video_file(self, parsed):
+        vid = urllib.parse.parse_qs(parsed.query).get("id", [""])[0]
+        meta, data = room_video_bytes(vid)
+        if not meta:
+            return self._json(404, {"error": "Screen par abhi koi AI "
+                                             "video nahi hai. Editor ko "
+                                             "bolo: video banao."})
+        start, end = 0, len(data) - 1
+        range_header = self.headers.get("Range", "")
+        m = re.match(r"bytes=(\d*)-(\d*)$", range_header.strip())
+        if m and (m.group(1) or m.group(2)):
+            if m.group(1):
+                start = int(m.group(1))
+                end = int(m.group(2)) if m.group(2) else end
+            else:  # suffix range: aakhri N bytes
+                start = max(0, len(data) - int(m.group(2)))
+            end = min(end, len(data) - 1)
+            if start > end:
+                self.send_response(416)
+                self.send_header("Content-Range",
+                                 f"bytes */{len(data)}")
+                self.end_headers()
+                return
+            body = data[start:end + 1]
+            self.send_response(206)
+            self.send_header("Content-Range",
+                             f"bytes {start}-{end}/{len(data)}")
+        else:
+            body = data
+            self.send_response(200)
+        self.send_header("Content-Type", "video/mp4")
+        self.send_header("Accept-Ranges", "bytes")
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        self.wfile.write(body)
+
     def do_GET(self):
         parsed = urllib.parse.urlparse(self.path)
-        if parsed.path == "/api/agent-data":
+        if parsed.path == "/api/room-video/latest":
+            # Room polling: nayi AI video bani ho to screen par aa jaye.
+            self._json(200, {"video": room_video_meta()})
+        elif parsed.path == "/api/room-video/file":
+            self._room_video_file(parsed)
+        elif parsed.path == "/api/agent-data":
             # Maki ke liye: ek agent ka data/memory/conversation.
             agent = urllib.parse.parse_qs(parsed.query).get(
                 "agent", ["general"])[0]
@@ -2344,7 +2456,8 @@ class Handler(BaseHTTPRequestHandler):
                              "memory": "har baat save: server + phone browser (secret save nahi hota)",
                              "daily_update": "/api/daily-update (bina AI call, free)",
                              "discussion": "/api/discussion (Team Discussion: Adam,Instagram,YouTube,Thumbnail,Editor aapas me react karke bole, ek Gemini call)",
-                             "video_screen": "/room screen/share area: YouTube/video link daalo ya agent jawab me link de to screen par chalega; bina link 'video play kar diya' bolna mana hai",
+                             "video_screen": "/room screen: AI ki apni render hui draft video bina link daale khud chalti hai (link wala section hata diya); POST /api/room-video/render ya chat me 'Editor, video banao'; polling GET /api/room-video/latest, file GET /api/room-video/file",
+                             "room_video": room_video_meta(),
                              "used_today": _state["count"], "daily_cap": DAILY_CAP})
         elif self.path in ("/intro", "/intro.html", "/maya"):
             body = INTRO_PAGE.encode()
@@ -2381,7 +2494,9 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(400, {"error": str(e)})
         if not render:
             return self._json(200, plan)
-        # Asli ffmpeg render: draft MP4 download. Upload yahan nahi hota.
+        # Asli ffmpeg render: draft MP4 download + wahi video room ki
+        # screen par bhi lag jati hai (polling se khud dikhegi).
+        # Upload yahan nahi hota.
         try:
             with tempfile.TemporaryDirectory() as tmp:
                 out = os.path.join(tmp, "draft.mp4")
@@ -2390,10 +2505,15 @@ class Handler(BaseHTTPRequestHandler):
                     body = fh.read()
         except RuntimeError as e:
             return self._json(501, {"error": str(e)})
+        meta = store_room_video(
+            body, title=str(data.get("title", ""))[:120]
+            or plan["upload"]["title"], agent="editor",
+            scenes=len(plan["scenes"]))
         self.send_response(200)
         self.send_header("Content-Type", "video/mp4")
         self.send_header("Content-Disposition",
                          'attachment; filename="cloud-video-draft.mp4"')
+        self.send_header("X-Room-Video-Id", meta["id"])
         self.send_header("Content-Length", str(len(body)))
         self.end_headers()
         self.wfile.write(body)
@@ -2408,7 +2528,8 @@ class Handler(BaseHTTPRequestHandler):
                              "/api/memory", "/api/daily-update",
                              "/api/agent-data", "/api/agents-data",
                              "/api/create-agent", "/api/maki-queue",
-                             "/api/maki-reply", "/api/discussion"):
+                             "/api/maki-reply", "/api/discussion",
+                             "/api/room-video/render"):
             return self._json(404, {"error": "Page nahi mila."})
         if not rate_ok(self.client_address[0]):
             return self._json(429, {"error": "Bahut tez bhej rahe ho, 1 minute ruko."})
@@ -2420,6 +2541,35 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(401, {"error": "App password galat hai."})
         if self.path in ("/api/video-plan", "/api/render"):
             return self._video(data, render=self.path == "/api/render")
+        if self.path == "/api/room-video/render":
+            # Editor/AI video banakar seedha room screen par lagata hai.
+            script = str(data.get("script", ""))[:8000].strip()
+            topic = str(data.get("topic", ""))[:500].strip()
+            if _SECRET_RE.search(script + " " + topic):
+                return self._json(400, {"error": "Isme password/OTP/"
+                                        "secret jaisi cheez hai, video "
+                                        "nahi banega."})
+            if not script:
+                script = script_from_message(
+                    topic or "Editor, video banao",
+                    str(data.get("title", ""))[:120])
+            try:
+                meta, plan = render_room_video(
+                    script, title=str(data.get("title", ""))[:200]
+                    or topic[:120],
+                    agent=str(data.get("agent", "editor"))[:60],
+                    platform=str(data.get("platform", "youtube"))[:30],
+                    channel=str(data.get("channel", ""))[:80])
+            except (ValueError, RuntimeError) as e:
+                return self._json(501, {"error": "Video render fail: "
+                                        + str(e)[:200],
+                                        "video": room_video_meta()})
+            return self._json(200, {
+                "video": meta, "scenes": plan["scenes"],
+                "reply": "Sir, video banakar room ki screen par laga "
+                         "diya hai — bina link daale wahi chalega. "
+                         "Ye caption-card draft hai, final anime/clip "
+                         "nahi, upload bhi nahi hua."})
         if self.path == "/api/search":
             query = str(data.get("query", "")).strip()
             if not query:
@@ -2550,10 +2700,11 @@ class Handler(BaseHTTPRequestHandler):
             turn["reply"] = _clean_turn_text(
                 payload.get("reply") or payload.get("error") or "",
                 strict=False)
-            # Room screen: jawab me link ho to woh, warna Visal ke bheje
-            # message wala link — screen par wahi chalega.
-            payload["video"] = extract_video_link(
-                payload.get("reply") or "") or extract_video_link(message)
+            # Room screen: sirf AI ki render hui video chalti hai.
+            # Isi jawab me video bana ho to payload me pehle se hai;
+            # warna screen par lagi latest video bhej do, taaki room
+            # use dikha sake. Link wala rasta hata diya gaya hai.
+            payload.setdefault("video", room_video_meta())
             payload["memory"] = list(_memory)
             payload["conversation"] = list(_conversation[-50:])
             payload["custom_agents"] = list(_created_agents.values())
@@ -2563,6 +2714,12 @@ class Handler(BaseHTTPRequestHandler):
                 agent, agent.removeprefix("custom:"))
             return self._json(code, payload)
 
+        if wants_ai_video(message):
+            # 'Editor, video banao/dikhao' = asal render, sirf baat nahi.
+            # Bani video screen par khud chalegi, link daalna nahi padega.
+            meta, reply = make_ai_video_from_message(message, agent)
+            return finish(200 if meta else 501,
+                          {"reply": reply, "demo": False, "video": meta})
         made = maybe_create_agent_from_message(
             message, created_by=AGENT_LABELS.get(agent, "Adam"))
         if made:
