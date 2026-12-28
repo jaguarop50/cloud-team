@@ -408,6 +408,7 @@ small{color:#aaa}
 </style></head><body><main>
 <h2>☁️ Visal Cloud AI</h2>
 <p><small id="mode"></small></p>
+<p><a href="/intro" style="color:#9fd8ff;font-weight:700">✨ Adam Galaxy Voice Intro / Calibration</a></p>
 <p><a href="/room" style="color:#f5b301;font-weight:700">👥 Group Voice Room kholo (dost + Maki/agents)</a></p>
 <div style="background:#1c1c1c;border-radius:12px;padding:12px;margin:10px 0">
 <b>👑 Maki</b> <small>(main boss)</small><br>
@@ -919,6 +920,117 @@ $('updateall').onclick=async()=>{
 </script></main></body></html>"""
 
 
+INTRO_PAGE = """<!doctype html>
+<html lang="hi"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Adam — Galaxy Voice Intro</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,sans-serif;background:#03040d;color:#eef2ff;overflow-x:hidden}
+#stars{position:fixed;inset:0;width:100%;height:100%;z-index:0}
+main{position:relative;z-index:1;max-width:720px;margin:auto;padding:22px 16px 40px;text-align:center}
+h1{letter-spacing:.35em;margin:8px 0 2px;font-size:42px;text-shadow:0 0 24px #7c5cff}
+.sub{color:#b9c4ff;letter-spacing:.18em;text-transform:uppercase;font-size:12px}
+.orbwrap{position:relative;width:250px;height:250px;margin:26px auto}
+.ring{position:absolute;inset:0;border:1px solid rgba(150,170,255,.45);border-radius:50%;animation:spin 14s linear infinite}
+.ring.r2{inset:22px;border-style:dashed;animation-duration:9s;animation-direction:reverse}
+.ring.r3{inset:-16px;border-color:rgba(245,179,1,.35);animation-duration:22s}
+#orb{position:absolute;inset:48px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#9fd8ff 18%,#7c5cff 48%,#160b3d 78%);box-shadow:0 0 55px #7c5cff,0 0 120px rgba(80,160,255,.65);transition:transform .08s,box-shadow .2s;animation:breathe 3.2s ease-in-out infinite}
+#orb.speaking{box-shadow:0 0 80px #f5b301,0 0 150px rgba(245,179,1,.75)}
+@keyframes spin{to{transform:rotate(360deg)}}@keyframes breathe{50%{filter:brightness(1.25)}}
+.card{background:rgba(12,16,38,.82);border:1px solid rgba(150,170,255,.35);border-radius:18px;padding:16px;margin:14px 0;text-align:left;backdrop-filter:blur(6px)}
+button{width:100%;padding:15px;border:0;border-radius:13px;background:linear-gradient(90deg,#7c5cff,#2456a6);color:#fff;font-size:17px;font-weight:800;margin:6px 0}
+button.gold{background:linear-gradient(90deg,#f5b301,#ff7a18);color:#1a1200}
+button:disabled{opacity:.45}.row{display:flex;gap:10px}.row button{flex:1}
+.step{display:flex;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid rgba(255,255,255,.09)}
+.step:last-child{border:0}.dot{width:28px;height:28px;border-radius:50%;background:#26305e;display:grid;place-items:center;flex:0 0 28px}
+.step.done .dot{background:#2e9e5b}.step small{color:#aeb9e8;display:block}
+#bar{height:12px;background:#1b2347;border-radius:99px;overflow:hidden}#fill{height:100%;width:0;background:linear-gradient(90deg,#2e9e5b,#f5b301);transition:width .4s}
+#level{height:14px;background:#1b2347;border-radius:99px;overflow:hidden}#lfill{height:100%;width:0;background:#57d9ff}
+input[type=range]{width:100%}label{color:#cdd6ff}small{color:#aeb9e8}#status{min-height:24px;color:#9fd6ae;font-weight:700}
+.honest{border-color:rgba(245,179,1,.6);color:#ffe2a0}
+a{color:#f5b301;font-weight:800}
+</style></head><body>
+<canvas id="stars"></canvas>
+<main>
+<div class="sub">Visal Cloud Team</div><h1>ADAM</h1>
+<div class="sub">Galaxy Voice Intro &amp; Calibration</div>
+<div class="orbwrap"><div class="ring r3"></div><div class="ring"></div><div class="ring r2"></div><div id="orb"></div></div>
+<p id="status">Taiyaar ho, Sir? Pehle intro suno, phir awaaz set karte hain.</p>
+<button id="intro" class="gold">✨ Adam Ka Intro Suno</button>
+<div class="card">
+<b>🎚️ Voice Calibration</b> <small id="pct">0%</small>
+<div id="bar"><div id="fill"></div></div>
+<div class="step" id="s1"><div class="dot">1</div><div><b>Mic check</b><small>Permission do aur kuch bolo, neeche level hilega</small></div></div>
+<div id="level"><div id="lfill"></div></div>
+<div class="step" id="s2"><div class="dot">2</div><div><b>Wake line bolo</b><small>“Adam, suno” bolo — Adam tumhari awaaz pehchanega</small></div></div>
+<div class="step" id="s3"><div class="dot">3</div><div><b>Adam ki awaaz set karo</b><small>Neeche pitch/speed badal kar test suno, setting save ho jayegi</small></div></div>
+<div class="step" id="s4"><div class="dot">4</div><div><b>Meeting me jao</b><small>Team Update Meeting room khulega</small></div></div>
+<button id="micbtn">🎤 Step 1: Mic Check Karo</button>
+<button id="wakebtn">🗣️ Step 2: “Adam, suno” Bolo</button>
+<label>Adam ki awaaz — pitch <span id="pv"></span></label>
+<input id="pitch" type="range" min="0.5" max="1.5" step="0.05">
+<label>Bolne ki speed <span id="rv"></span></label>
+<input id="rate" type="range" min="0.7" max="1.3" step="0.05">
+<button id="voicetest">🔊 Step 3: Awaaz Test Karo</button>
+<a href="/room"><button id="goroom" class="gold">🎥 Step 4: Team Meeting Room Jao</button></a>
+</div>
+<div class="card honest"><b>Sach baat:</b> Adam tumhare phone ya PC ko control nahi karta, aur bina approval upload/post/paisa wala kaam nahi karta. Ye page sirf uski awaaz aur mic set karne ke liye hai. Password/OTP kabhi mat bolna.</div>
+<p><a href="/">← Adam chat par wapas</a></p>
+</main>
+<script>
+const $=id=>document.getElementById(id),orb=$('orb');
+const cv=$('stars'),ctx=cv.getContext('2d');let stars=[];
+function size(){cv.width=innerWidth;cv.height=innerHeight;stars=Array.from({length:220},()=>({x:Math.random()*cv.width,y:Math.random()*cv.height,r:Math.random()*1.7+.3,p:Math.random()*6.28}));}
+size();addEventListener('resize',size);
+(function draw(t){ctx.clearRect(0,0,cv.width,cv.height);
+ const g=ctx.createRadialGradient(cv.width/2,cv.height*.32,40,cv.width/2,cv.height*.32,cv.width*.75);
+ g.addColorStop(0,'rgba(90,60,220,.35)');g.addColorStop(.55,'rgba(20,40,120,.16)');g.addColorStop(1,'rgba(0,0,0,0)');
+ ctx.fillStyle=g;ctx.fillRect(0,0,cv.width,cv.height);
+ for(const s of stars){ctx.globalAlpha=.45+.55*Math.abs(Math.sin(t/900+s.p));ctx.fillStyle='#dfe8ff';ctx.beginPath();ctx.arc(s.x,s.y,s.r,0,6.29);ctx.fill();}
+ ctx.globalAlpha=1;requestAnimationFrame(draw);})(0);
+let saved={};try{saved=JSON.parse(localStorage.getItem('adamVoice')||'{}');}catch(e){}
+$('pitch').value=saved.pitch||0.95;$('rate').value=saved.rate||1;
+function labels(){$('pv').textContent=$('pitch').value;$('rv').textContent=$('rate').value;
+ localStorage.setItem('adamVoice',JSON.stringify({pitch:+$('pitch').value,rate:+$('rate').value}));}
+$('pitch').oninput=labels;$('rate').oninput=labels;labels();
+const done={};
+function mark(id){done[id]=1;$(id).classList.add('done');$(id).querySelector('.dot').textContent='✓';
+ const n=Object.keys(done).length;$('fill').style.width=(n*25)+'%';$('pct').textContent=(n*25)+'%';
+ if(n===4)$('status').textContent='✅ Calibration poora, Sir. Ab meeting room me chalo.';}
+function speak(text,after){if(!('speechSynthesis' in window)){$('status').textContent='Is browser me awaaz nahi hai, Chrome use karo.';return;}
+ speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang='hi-IN';
+ u.pitch=+$('pitch').value;u.rate=+$('rate').value;
+ const v=speechSynthesis.getVoices().find(v=>v.lang&&v.lang.startsWith('hi'));if(v)u.voice=v;
+ u.onstart=()=>orb.classList.add('speaking');u.onend=()=>{orb.classList.remove('speaking');if(after)after();};
+ speechSynthesis.speak(u);}
+$('intro').onclick=()=>{$('status').textContent='Adam bol raha hai...';
+ speak('Namaste Visal Sir. Main Adam hoon, aapki cloud team ka agent. Maki meri boss hai, aur mere neeche Instagram, YouTube, Thumbnail aur Editor agent kaam karte hain. Aap bolo, main sununga. Aap update maango, team awaaz me jawab degi. Chaliye Sir, pehle meri awaaz set kar lete hain.');};
+$('micbtn').onclick=async()=>{try{
+ const stream=await navigator.mediaDevices.getUserMedia({audio:true});
+ const ac=new (window.AudioContext||window.webkitAudioContext)();
+ const an=ac.createAnalyser();an.fftSize=256;ac.createMediaStreamSource(stream).connect(an);
+ const data=new Uint8Array(an.frequencyBinCount);let peak=0;const t0=Date.now();
+ $('status').textContent='🎤 Mic on hai, kuch bolo...';
+ (function tick(){an.getByteFrequencyData(data);const avg=data.reduce((a,b)=>a+b,0)/data.length;
+  peak=Math.max(peak,avg);$('lfill').style.width=Math.min(100,avg*2.2)+'%';
+  orb.style.transform='scale('+(1+Math.min(.22,avg/260))+')';
+  if(Date.now()-t0<4500)requestAnimationFrame(tick);
+  else{stream.getTracks().forEach(t=>t.stop());ac.close();orb.style.transform='';
+   if(peak>4){mark('s1');$('status').textContent='✅ Mic sahi hai, Sir. Ab “Adam, suno” bolo.';}
+   else $('status').textContent='Awaaz bahut kam aayi. Mic ke paas bolkar phir try karo.';}})();
+ }catch(e){$('status').textContent='Mic permission nahi mili. Chrome me Allow dabao.';}};
+$('wakebtn').onclick=()=>{const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!SR){$('status').textContent='Voice pehchan ke liye Chrome chahiye.';return;}
+ const r=new SR();r.lang='hi-IN';r.interimResults=false;$('status').textContent='Sun raha hoon... “Adam, suno” bolo.';
+ r.onresult=e=>{const t=e.results[0][0].transcript;$('status').textContent='Suna: “'+t+'”';
+  if(/adam|आदम|एडम/i.test(t)){mark('s2');speak('Ji Sir, main sun raha hoon.');}
+  else $('status').textContent='“Adam” sunai nahi diya, ek baar phir bolo.';};
+ r.onerror=()=>{$('status').textContent='Sun nahi paya, phir try karo.';};r.start();};
+$('voicetest').onclick=()=>{mark('s3');speak('Sir, meri awaaz ab aisi lagegi. Pitch aur speed badal kar apni pasand set kar lo, setting isi phone me save ho gayi hai.');};
+$('goroom').onclick=()=>mark('s4');
+</script></main></body></html>"""
+
+
 class Handler(BaseHTTPRequestHandler):
     def _json(self, code, obj):
         body = json.dumps(obj, ensure_ascii=False).encode()
@@ -933,7 +1045,7 @@ class Handler(BaseHTTPRequestHandler):
             self._json(200, {"ok": True, "demo": not bool(GEMINI_API_KEY),
                              "model": GEMINI_MODEL, "agents": sorted(AGENTS),
                              "ffmpeg": bool(shutil.which("ffmpeg")),
-                             "voice": "browser-hi-IN", "group_room": "/room",
+                             "voice": "browser-hi-IN", "group_room": "/room", "intro": "/intro (galaxy voice calibration, PC control nahi)",
                              "meeting": "team-update (Visal,Maki,Adam,Instagram,YouTube,Thumbnail,Editor tiles)",
                              "search": "duckduckgo+bing-free",
                              "autonomous": "half (sujhav only, approval bina upload nahi)",
@@ -941,6 +1053,13 @@ class Handler(BaseHTTPRequestHandler):
                              "memory": "server + phone browser (secret save nahi hota)",
                              "daily_update": "/api/daily-update (bina AI call, free)",
                              "used_today": _state["count"], "daily_cap": DAILY_CAP})
+        elif self.path in ("/intro", "/intro.html", "/maya"):
+            body = INTRO_PAGE.encode()
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
         elif self.path in ("/room", "/room.html"):
             body = ROOM_PAGE.encode()
             self.send_response(200)
