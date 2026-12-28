@@ -32,6 +32,10 @@ MAX_HISTORY = 12
 
 AGENTS = {
     "general": "Tum Adam ho, Visal ke cloud AI dost. Short, simple Roman Hindi/Hinglish me jawab do.",
+    "maki": "Tum Team Update Meeting me Maki ki tile se bol rahe ho. Visal ko short team update do, kaam ki sthiti saaf batao, jhootha daava mat karo ki koi kaam ho gaya jab tak confirm na ho.",
+    "instagram": "Tum Instagram Agent ho. Visal ke fitness reels aur Daily Clips ke liye hook, caption, hashtags aur follow karne ki wajah par salah do. Original song/awaaz hook ho to use hatane ko kabhi mat bolo.",
+    "youtube": "Tum YouTube Agent ho. Kahani Fitness story Shorts, VICE CITY X. Carry clips aur Zysoon song Shorts ke title, hook aur schedule par salah do. Long cartoon video ki salah mat do, Shorts hi chalte hain.",
+    "thumbnail": "Tum Thumbnail Agent ho. Shorts cover/thumbnail ke liye bada saaf text, chehra/emotion aur contrast batao taaki mobile par turant dikhe. Clickbait jhooth mat likho.",
     "story": "Tum Story Agent ho. Kahani Fitness ke liye middle-class ladke ki dard bhari anime story Shorts me madad karo, scene narration se match kare.",
     "clipping": "Tum Clipping Agent ho. Clipping campaigns ke rules, hook aur caption me madad karo. Rules todne ki salah mat do.",
     "freelance": "Tum Freelance Agent ho. Fiverr/Truelancer/Freelancer proposals aur gig sudharne me madad karo. Data entry ko hamesha expert level likho, basic kabhi nahi.",
@@ -43,6 +47,16 @@ AGENTS = {
     "editor": "Tum Editing Agent ho. ffmpeg se vertical 9:16 edit ka plan do: pehle 2 second hook, caption, slow-motion payoff, loop ending. Original song/awaaz kabhi hatane ko mat bolo. Jhootha daava mat karo ki video ban gaya jab tak render na ho.",
     "upload_manager": "Tum Upload Manager Agent ho. Title, description, naye hashtags, schedule time aur checklist banao. Upload se pehle Visal ki approval zaroor hai, bina approval upload ka daava kabhi mat karo.",
 }
+MEETING_STYLE = (
+    " Tum Visal ki team meeting me baithe ho, jaise Zoom par sab update de rahe hon. "
+    "Natural boli-chaal wali Hindi/Hinglish me bolo, kitab wali bhasha nahi. "
+    "Visal ko kabhi-kabhi 'Sir' bolo (har line me nahi), jaise: 'Sir, update ye hai...' "
+    "Jawab chhota rakho, 2-4 line, kyunki ye awaaz me suna jayega. "
+    "Halka sa humor kabhi-kabhi chalega, par kaam ki baat pehle. "
+    "Jo baat confirm nahi hai (views, orders, paisa) uska number mat banao; "
+    "saaf bolo 'Sir, ye abhi confirm nahi hai, check karke batata hoon.' "
+    "Aakhir me ek chhota next step ya Sir se ek sawaal bhi pooch sakte ho."
+)
 SAFETY = (
     " Password, OTP, PIN ya API key kabhi mat maango. "
     "Upload, post, paisa kharch ya account change se pehle Visal ki approval zaroor lo. "
@@ -214,7 +228,7 @@ def _adam_loop():
 
 def call_gemini(message, history, agent, custom_prompt="", extra_context=""):
     base = custom_prompt.strip()[:500] or AGENTS.get(agent, AGENTS["general"])
-    system = base + " Short, simple Roman Hindi/Hinglish me jawab do." + SAFETY
+    system = base + MEETING_STYLE + SAFETY
     if extra_context:
         message = (message + "\n\n[Internet search results (DuckDuckGo)]:\n"
                    + extra_context +
@@ -487,7 +501,7 @@ document.getElementById('vrender').onclick=async()=>{
 ROOM_PAGE = """<!doctype html>
 <html lang="hi"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Visal Group Voice Room</title>
+<title>Team Update Meeting — Visal ki Team</title>
 <style>
 body{font-family:system-ui,sans-serif;margin:0;background:#111;color:#eee}
 main{max-width:1100px;margin:auto;padding:14px}
@@ -503,16 +517,46 @@ button{padding:13px;border:0;border-radius:10px;background:#f5b301;font-size:16p
 .me{background:#2456a6;text-align:right}.ai{background:#2a2a2a}
 small{color:#aaa}#status{color:#9fd6ae;min-height:20px}
 textarea{width:100%;box-sizing:border-box;padding:11px;border-radius:10px;font-size:16px}
+/* --- Team Update Meeting (Zoom jaisa grid) --- */
+.meeting-bar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.live-dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:#2e9e5b;box-shadow:0 0 8px #2e9e5b}
+#grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:12px 0}
+.tile{position:relative;background:linear-gradient(160deg,#262626,#171717);border:3px solid #333;border-radius:16px;padding:18px 10px 12px;text-align:center;cursor:pointer;min-height:132px;box-sizing:border-box;transition:border-color .2s,transform .2s}
+.tile:hover{border-color:#666}
+.tile.selected{border-color:#f5b301}
+.tile.speaking{border-color:#2e9e5b;box-shadow:0 0 0 3px rgba(46,158,91,.35),0 0 22px rgba(46,158,91,.45)}
+.tile.listening{border-color:#d43a2f;box-shadow:0 0 0 3px rgba(212,58,47,.35)}
+.tile.thinking{border-color:#2456a6;box-shadow:0 0 18px rgba(36,86,166,.55)}
+.tile.boss{background:linear-gradient(160deg,#4a3800,#241c00);grid-column:span 2}
+@media(max-width:560px){.tile.boss{grid-column:span 2}.tile{min-height:118px}}
+.avatar{width:64px;height:64px;margin:0 auto 8px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:32px;background:#333;border:2px solid #555}
+.boss .avatar{background:#f5b301;border-color:#ffe08a}
+.tile-name{font-weight:800;font-size:17px}
+.tile-role{color:#bbb;font-size:12px;margin:2px 0 6px}
+.tile-status{display:inline-block;font-size:12px;padding:3px 9px;border-radius:999px;background:#2a2a2a;color:#9fd6ae}
+.tile .mic-ico{position:absolute;top:8px;right:10px;font-size:15px;opacity:.85}
+.controls{position:sticky;bottom:0;background:rgba(17,17,17,.96);padding:10px 0;display:flex;gap:10px;flex-wrap:wrap;z-index:5}
+.controls button{flex:1;min-width:140px;border-radius:999px}
+#join{background:#2e9e5b;color:#fff}
 </style></head><body><main>
-<h2>👥 Visal Group Voice Room</h2>
-<p><small>Dost/family room link kholkar jud sakte hain. Maki aur baaki agents neeche wale panel se judte hain: mic se bolo, agent awaaz me jawab dega aur jawab room chat me bhi bhejega taaki sabko dikhe. Agent ki awaaz is phone/computer ke speaker se aayegi.</small></p>
+<div class="meeting-bar"><h2 style="margin:6px 0">🎥 Team Update Meeting</h2>
+<span><span class="live-dot"></span> <small>Meeting live • password nahi hai • sirf hamari team</small></span></div>
+<p><small>Tile par tap karo, phir mic dabakar bolo — wahi agent awaaz me update dega. Bolne wale ka tile hara chamkega. Sach ye hai: agents asli video participant nahi hain, unki awaaz is phone ke speaker se aati hai aur jawab neeche chat me bhi dikhta hai.</small></p>
+<div id="grid">
+<div class="tile boss" data-agent="" data-label="Visal"><span class="mic-ico">🎤</span><div class="avatar">👑</div><div class="tile-name">Visal</div><div class="tile-role">Boss</div><span class="tile-status" id="st-visal">🟢 Meeting me hai</span></div>
+<div class="tile" data-agent="maki" data-label="Maki"><span class="mic-ico">🎤</span><div class="avatar">🌸</div><div class="tile-name">Maki</div><div class="tile-role">Main Agent</div><span class="tile-status" id="st-maki">🟢 Ready</span></div>
+<div class="tile" data-agent="general" data-label="Adam"><span class="mic-ico">🎤</span><div class="avatar">☁️</div><div class="tile-name">Adam</div><div class="tile-role">Cloud Agent • search + sujhav</div><span class="tile-status" id="st-general">🟢 Ready</span></div>
+<div class="tile" data-agent="instagram" data-label="Instagram Agent"><span class="mic-ico">🎤</span><div class="avatar">📸</div><div class="tile-name">Instagram Agent</div><div class="tile-role">Reels • caption • hook</div><span class="tile-status" id="st-instagram">🟢 Ready</span></div>
+<div class="tile" data-agent="youtube" data-label="YouTube Agent"><span class="mic-ico">🎤</span><div class="avatar">▶️</div><div class="tile-name">YouTube Agent</div><div class="tile-role">Shorts • title • schedule</div><span class="tile-status" id="st-youtube">🟢 Ready</span></div>
+<div class="tile" data-agent="thumbnail" data-label="Thumbnail Agent"><span class="mic-ico">🎤</span><div class="avatar">🖼️</div><div class="tile-name">Thumbnail Agent</div><div class="tile-role">Cover • bada text</div><span class="tile-status" id="st-thumbnail">🟢 Ready</span></div>
+<div class="tile" data-agent="editor" data-label="Editor Agent"><span class="mic-ico">🎤</span><div class="avatar">✂️</div><div class="tile-name">Editor Agent</div><div class="tile-role">Editing • hook • loop</div><span class="tile-status" id="st-editor">🟢 Ready</span></div>
+</div>
 <div class="row">
 <input id="name" placeholder="Tumhara naam (jaise Visal)" value="Visal">
 <input id="room" placeholder="Room naam">
-<input id="pw" type="password" placeholder="App password">
 </div>
-<button id="join" style="width:100%">📞 Group Call Join Karo</button>
-<div id="jitsi"><p style="padding:16px"><small>Join dabane par yahan video/voice call khulega. Camera band karke sirf awaaz bhi chalegi.</small></p></div>
+<button id="join" style="width:100%">📞 Meeting Join Karo (voice/video)</button>
+<div id="jitsi"><p style="padding:16px"><small>Join dabane par yahan asli voice/video call khulega. Camera band karke sirf awaaz bhi chalegi.</small></p></div>
 <h3>🤖 Maki / Agents ko Room me Bulao</h3>
 <div style="background:#1c1c1c;border-radius:12px;padding:12px;margin:10px 0">
 <b>👑 Maki</b> <small>(main boss)</small><br>
@@ -522,7 +566,9 @@ textarea{width:100%;box-sizing:border-box;padding:11px;border-radius:10px;font-s
 
 <div class="row">
 <select id="agent">
-<option value="general">Maki (General Dost)</option><option value="story">Story Agent</option>
+<option value="general">Adam (Cloud Agent)</option><option value="maki">Maki</option>
+<option value="instagram">Instagram Agent</option><option value="youtube">YouTube Agent</option>
+<option value="thumbnail">Thumbnail Agent</option><option value="story">Story Agent</option>
 <option value="clipping">Clipping Agent</option><option value="freelance">Freelance Agent</option>
 <option value="trading">Trading Agent (paper)</option><option value="audience">Audience Agent</option>
 <option value="upload">Upload Agent</option><option value="trend">Trend Agent</option>
@@ -536,8 +582,11 @@ textarea{width:100%;box-sizing:border-box;padding:11px;border-radius:10px;font-s
 <button id="newagent" type="button">Agent Team me Jodo</button>
 <p><small>Naya agent isi phone/browser me save rahega aur upar wali list + room me dikhega.</small></p>
 </details>
-<button id="mic">🎤 Agent se Bolo</button>
-<button id="talk">📞 Agent Voice Talk</button>
+</div>
+<div class="controls">
+<button id="mic">🎤 Bolo</button>
+<button id="talk">📞 Voice Talk</button>
+<button id="updateall" style="background:#7a4fd0;color:#fff">📋 Sabse Update Lo</button>
 </div>
 <p id="status"><small>Voice ke liye Chrome + mic permission chahiye. Password/OTP kabhi mat bolna.</small></p>
 <textarea id="box" rows="2" placeholder="Ya yahan likhkar agent ko bhejo..."></textarea><br><br>
@@ -582,7 +631,41 @@ let history=[],api=null;
 if(!$('room').value)$('room').value='visal-cloud-team-'+Math.random().toString(36).slice(2,8);
 function setStatus(t){statusEl.textContent=t;}
 function add(text,cls){const d=document.createElement('div');d.className='msg '+cls;d.textContent=text;log.appendChild(d);log.scrollTop=log.scrollHeight;}
-add('Namaste! Pehle Group Call Join karo, phir mic dabakar Maki ya kisi agent se bolo.','ai');
+add('Namaste Visal! Team Update Meeting me sab hazir hain. Kisi tile par tap karke mic dabao, ya "Sabse Update Lo" dabao.','ai');
+// --- Meeting tiles: click = agent select, status + speaking highlight ---
+function tileOf(agent){return document.querySelector('.tile[data-agent="'+agent+'"]');}
+function setTile(agent,state,text){
+ const t=tileOf(agent);if(!t)return;
+ t.classList.remove('speaking','listening','thinking');
+ if(state)t.classList.add(state);
+ const s=t.querySelector('.tile-status');if(s&&text)s.textContent=text;
+}
+function clearTiles(state){document.querySelectorAll('.tile').forEach(t=>t.classList.remove(state));}
+function selectTile(agent,announce){
+ document.querySelectorAll('.tile').forEach(t=>t.classList.toggle('selected',t.dataset.agent===agent&&!!agent));
+ if(agent&&$('agent').querySelector('option[value="'+agent+'"]'))$('agent').value=agent;
+ if(announce){const t=tileOf(agent);
+  setStatus((t?t.dataset.label:'Agent')+' select ho gaya. Ab mic dabakar bolo.');}
+}
+document.querySelectorAll('.tile').forEach(t=>{
+ t.onclick=()=>{if(t.dataset.agent)selectTile(t.dataset.agent,true);
+  else setStatus('Visal boss hai. Kisi agent ke tile par tap karo.');};
+});
+$('agent').onchange=()=>selectTile($('agent').value,false);
+selectTile('general',false);
+// Custom agents ke tile bhi grid me aayein
+const _refreshCustom=refreshCustomAgents;
+refreshCustomAgents=function(){_refreshCustom();
+ document.querySelectorAll('.tile[data-custom]').forEach(t=>t.remove());
+ Object.keys(customAgents).forEach(name=>{
+  const d=document.createElement('div');d.className='tile';d.dataset.custom='1';
+  d.dataset.agent='custom:'+name;d.dataset.label=name;
+  d.innerHTML='<span class="mic-ico">🎤</span><div class="avatar">⭐</div><div class="tile-name"></div><div class="tile-role">Custom Agent</div><span class="tile-status">🟢 Ready</span>';
+  d.querySelector('.tile-name').textContent=name;
+  d.onclick=()=>selectTile(d.dataset.agent,true);
+  $('grid').appendChild(d);});
+};
+refreshCustomAgents();selectTile($('agent').value,false);
 $('join').onclick=()=>{
  const room=$('room').value.trim().replace(/[^a-zA-Z0-9-_]/g,'-');
  if(!room){setStatus('Room naam likho.');return;}
@@ -600,15 +683,18 @@ let talkMode=false,rec=null,listening=false,speaking=false;
 function hindiVoice(){const vs=speechSynthesis.getVoices();
  return vs.find(v=>v.lang&&v.lang.toLowerCase().startsWith('hi'))||vs.find(v=>/hindi/i.test(v.name))||null;}
 if('speechSynthesis' in window)speechSynthesis.onvoiceschanged=()=>{};
-function speak(text){
- if(!('speechSynthesis' in window))return;
+function speak(text,agent,done){
+ const finish=()=>{speaking=false;setTile(agent,'','🟢 Ready');
+  if(done){done();return;}
+  if(talkMode){setStatus('🎤 Sun raha hoon, bolo...');startListen();}
+  else setStatus('Agent ka jawab ho gaya.');};
+ if(!('speechSynthesis' in window)){finish();return;}
  speechSynthesis.cancel();
  const u=new SpeechSynthesisUtterance(text.replace(/[*#_`>]/g,'').slice(0,600));
  u.lang='hi-IN';const v=hindiVoice();if(v)u.voice=v;
- speaking=true;setStatus('🔊 Agent bol raha hai...');
- u.onend=u.onerror=()=>{speaking=false;
-  if(talkMode){setStatus('🎤 Sun raha hoon, bolo...');startListen();}
-  else setStatus('Agent ka jawab ho gaya.');};
+ speaking=true;setTile(agent,'speaking','🔊 Bol raha hai');
+ setStatus('🔊 Agent bol raha hai...');
+ u.onend=u.onerror=finish;
  speechSynthesis.speak(u);
 }
 function startListen(){
@@ -619,39 +705,65 @@ function startListen(){
  rec.onresult=e=>{let interim='';
   for(const res of e.results){if(res.isFinal)finalText+=res[0].transcript;else interim+=res[0].transcript;}
   box.value=(finalText+interim).trim();};
- rec.onerror=e=>{listening=false;$('mic').classList.remove('listening');$('mic').textContent='🎤 Agent se Bolo';
+ const resetMic=()=>{listening=false;$('mic').classList.remove('listening');
+  $('mic').textContent='🎤 Bolo';setTile('','',null);
+  document.querySelector('.tile.boss').classList.remove('listening');
+  $('st-visal').textContent='🟢 Meeting me hai';};
+ rec.onerror=e=>{resetMic();
   if(e.error==='not-allowed')setStatus('Mic permission nahi mili. Browser setting me mic allow karo.');
   else if(e.error==='no-speech'&&talkMode)setTimeout(startListen,600);
   else setStatus('Voice me dikkat: '+e.error);};
- rec.onend=()=>{listening=false;$('mic').classList.remove('listening');$('mic').textContent='🎤 Agent se Bolo';
+ rec.onend=()=>{resetMic();
   const text=finalText.trim()||box.value.trim();
   if(text){box.value='';sendAgent(text);}
   else if(talkMode&&!speaking)setTimeout(startListen,600);};
  listening=true;$('mic').classList.add('listening');$('mic').textContent='⏹️ Ruko';
+ document.querySelector('.tile.boss').classList.add('listening');
+ $('st-visal').textContent='🎤 Bol raha hai';
  setStatus('🎤 Sun raha hoon, Hindi me bolo...');
- try{rec.start();}catch(e){listening=false;}
+ try{rec.start();}catch(e){resetMic();}
 }
 function stopListen(){if(rec&&listening){try{rec.stop();}catch(e){}}}
-$('mic').onclick=()=>{if(listening)stopListen();else{talkMode=false;$('talk').classList.remove('on');startListen();}};
+$('mic').onclick=()=>{if(listening)stopListen();else{talkMode=false;$('talk').classList.remove('on');$('talk').textContent='📞 Voice Talk';startListen();}};
 $('talk').onclick=()=>{talkMode=!talkMode;$('talk').classList.toggle('on',talkMode);
- $('talk').textContent=talkMode?'⏹️ Agent Voice Talk Band':'📞 Agent Voice Talk';
- if(talkMode)startListen();else{stopListen();if('speechSynthesis' in window)speechSynthesis.cancel();speaking=false;setStatus('Agent Voice Talk band.');}};
-async function sendAgent(message){
- const agentName=$('agent').selectedOptions[0].textContent;
- add(message,'me');setStatus(agentName+' soch raha hai...');
+ $('talk').textContent=talkMode?'⏹️ Voice Talk Band':'📞 Voice Talk';
+ if(talkMode)startListen();else{stopListen();if('speechSynthesis' in window)speechSynthesis.cancel();speaking=false;clearTiles('speaking');setStatus('Voice Talk band.');}};
+function sendAgent(message,agentOverride){
+ return new Promise(async resolve=>{
+ const agent=agentOverride||$('agent').value;
+ if(agentOverride)selectTile(agent,false);
+ const opt=$('agent').querySelector('option[value="'+agent+'"]');
+ const agentName=opt?opt.textContent:agent;
+ add('Visal: '+message,'me');setStatus(agentName+' soch raha hai...');
+ setTile(agent,'thinking','🤔 Soch raha hai');
  let reply;
  try{
   const r=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},
-   body:JSON.stringify({message,history,agent:$('agent').value,agent_prompt:customPrompt(),password:$('pw').value})});
+   body:JSON.stringify({message,history,agent:agent,
+    agent_prompt:agent.startsWith('custom:')?(customAgents[agent.slice(7)]||''):''})});
   const d=await r.json();reply=d.reply||d.error||'Kuch gadbad hui.';
  }catch(e){reply='Server se jawab nahi aaya. Net check karo.';}
  add(agentName+': '+reply,'ai');
  history.push({role:'user',text:message},{role:'model',text:reply});
  history=history.slice(-12);
  if(api){try{api.executeCommand('sendChatMessage','🤖 '+agentName+': '+reply.slice(0,500));}catch(e){}}
- speak(reply);
+ speak(reply,agent,resolve);
+ });
 }
 $('send').onclick=()=>{const m=box.value.trim();if(!m)return;box.value='';sendAgent(m);};
+// --- Sabse Update Lo: ek-ek karke har agent voice me update de ---
+$('updateall').onclick=async()=>{
+ const order=[['maki','Sir ko team ka aaj ka update do, meeting style me.'],
+  ['general','Sir ko adam ka aaj ka update do, meeting style me.'],
+  ['instagram','Sir ko instagram ka aaj ka update do, meeting style me.'],
+  ['youtube','Sir ko youtube ka aaj ka update do, meeting style me.'],
+  ['thumbnail','Sir ko thumbnail ka aaj ka update do, meeting style me.'],
+  ['editor','Sir ko editing ka aaj ka update do, meeting style me.']];
+ $('updateall').disabled=true;setStatus('📋 Team update shuru...');
+ for(const [agent,q] of order){await sendAgent(q,agent);}
+ $('updateall').disabled=false;setStatus('✅ Team update poora ho gaya, Visal.');
+ add('✅ Team update poora.','ai');
+};
 </script></main></body></html>"""
 
 
@@ -670,6 +782,7 @@ class Handler(BaseHTTPRequestHandler):
                              "model": GEMINI_MODEL, "agents": sorted(AGENTS),
                              "ffmpeg": bool(shutil.which("ffmpeg")),
                              "voice": "browser-hi-IN", "group_room": "/room",
+                             "meeting": "team-update (Visal,Maki,Adam,Instagram,YouTube,Thumbnail,Editor tiles)",
                              "search": "duckduckgo+bing-free",
                              "autonomous": "half (sujhav only, approval bina upload nahi)",
                              "adam_inbox": len(_inbox),
