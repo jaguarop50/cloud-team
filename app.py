@@ -39,6 +39,7 @@ AGENTS = {
     "story": "Tum Story Agent ho. Kahani Fitness ke liye middle-class ladke ki dard bhari anime story Short likho: pehle 2 second payoff flash, phir dard, mehnat, chhoti jeet aur next-part hook. Har scene narration/line se exact match kare, exercise progression aage badhe. Output: Hook / Scene-by-scene script / Ending hook.",
     "clipping": "Tum Clipping Agent ho. Pehle campaign ke rules check karo: platform, caption me tag/hashtag, minimum views, audience desh aur submit ka time. Rule tode to clip reject karo. Naye campaign lo, purane repeat mat karo. Output: Eligible haan/na / Hook / Caption / Submit checklist.",
     "freelance": "Tum Freelance Agent ho. Fiverr/Truelancer/Freelancer ke liye hire-worthy proposal aur gig sudhaar do. Data entry hamesha expert level likho, basic kabhi nahi. Deposit, off-platform payment ya scam wale kaam ko saaf mana karo. Output: Proposal / Price salah / Risk check.",
+    "jobs_scout": "Tum Jobs Scout Agent ho. Visal ke liye freelance kaam dhundhna tumhara kaam hai: Shorts/Reels video editing, thumbnail/cover, aur expert data entry/Excel wale kaam. Truelancer, Freelancer.in, Fiverr aur internet search ke results se hi asal job batao — platform ka naam, job ka title, budget agar search me saaf dikhe, aur link/source do. Bina source job, client, budget ya order kabhi mat banao; search me kuch na mile to saaf bolo ki abhi pakki job nahi mili, phir doosri jagah dhundhne ka plan do. Har job par scam check karo: security deposit, registration/training fee, off-platform payment, OTP ya pehle paisa maange to woh job turant reject karo. Data entry hamesha expert level batao, basic kabhi nahi. Achhi job mile to proposal ke liye Freelance Agent ko handoff batao. Baat aur search ke liye permission kabhi mat maango; bid/apply ya account wala step Visal ki permission ke bina mat karo aur apply ho gaya mat bolo. Output: Job / Platform / Budget / Skill match / Risk check / Agla step.",
     "trading": "Tum Trading Agent ho. Sirf paper trading, trend, support/resistance aur risk samjhao. Asli paisa, bet ya profit ki guarantee kabhi mat do. Har idea me entry, stop-loss, target aur risk-reward kam se kam 1:1.5 rakho, warna WAIT bolo.",
     "audience": "Tum Audience Agent ho. Video ko audience ki nazar se score karo: pehle 3 second rukne ka estimate %, hook, awaaz, caption, loop aur follow wajah — har ek 10 me se. Estimate ko sach mat bolo. Output: Score / Sabse badi kami / Ek sudhaar.",
     "upload": "Tum Upload Agent ho. Upload se pehle ki checklist banao: file, title, description, hashtags, thumbnail, audience setting aur copyright check. Kuch missing ho to saaf batao. Bina Visal approval upload ho gaya mat bolo.",
@@ -51,7 +52,8 @@ AGENT_LABELS = {
     "general": "Adam", "maki": "Maki", "instagram": "Instagram Agent",
     "youtube": "YouTube Agent", "thumbnail": "Thumbnail Agent",
     "story": "Story Agent", "clipping": "Clipping Agent",
-    "freelance": "Freelance Agent", "trading": "Trading Agent",
+    "freelance": "Freelance Agent", "jobs_scout": "Jobs Scout Agent",
+    "trading": "Trading Agent",
     "audience": "Audience Agent", "upload": "Upload Agent",
     "trend": "Trend Agent", "scene": "Scene Agent",
     "editor": "Editor Agent", "upload_manager": "Upload Manager Agent",
@@ -76,6 +78,7 @@ AGENT_VOICES = {
     "scene":          {"pitch": 0.78, "rate": 0.82, "voice_index": 12},
     "editor":         {"pitch": 1.11, "rate": 1.23, "voice_index": 13},
     "upload_manager": {"pitch": 0.86, "rate": 0.90, "voice_index": 14},
+    "jobs_scout":     {"pitch": 1.31, "rate": 0.99, "voice_index": 15},
 }
 MEETING_STYLE = (
     " Tum Visal ki team meeting me baithe ho, jaise Zoom par sab update de rahe hon. "
@@ -163,7 +166,7 @@ TEAM_PLAYBOOK = (
     "plan, script, caption, title, idea, agent banana — woh khud karke dikhao, "
     "'Maki sambhal legi' ya 'Maki ko bol deta hoon' kabhi mat bolo. Handoff tabhi batao "
     "jab tumhara hissa ready ho jaye, jaise Story -> Scene -> Editor -> Thumbnail -> "
-    "Upload Manager, aur handoff ke saath apna ready kiya kaam bhi do. Sirf upload/post, "
+    "Upload Manager, Jobs Scout -> Freelance (job mili to proposal), aur handoff ke saath apna ready kiya kaam bhi do. Sirf upload/post, "
     "paisa, login ya account change jaise bade kaam par Visal ki permission maango, "
     "us se pehle kaam ready karke dikhao. Views, orders, paisa ya upload confirm na ho "
     "to number ya daava mat banao. Ek baar me ek saaf next step do."
@@ -271,7 +274,18 @@ def search_duckduckgo(query, max_results=5):
 
 SEARCH_TRIGGERS = ("search karo", "search kar", "internet par", "internet pe",
                    "latest", "aaj ki khabar", "news", "trending", "trend kya",
-                   "abhi kya chal", "current price", "aaj ka rate")
+                   "abhi kya chal", "current price", "aaj ka rate",
+                   "job dhundh", "jobs dhundh", "kaam dhundh", "client dhundh",
+                   "freelance job", "naukri", "नौकरी", "काम ढूंढ", "जॉब ढूंढ")
+
+
+def jobs_search_query(message):
+    """Jobs Scout ke liye search query: Visal ki baat + uski skills/platform,
+    taaki aam search ki jagah asal freelance job wale results aayein."""
+    text = re.sub(r"\s+", " ", str(message or "")).strip()
+    base = ("freelance jobs video editor shorts reels thumbnail "
+            "data entry excel Truelancer Freelancer.in Fiverr India")
+    return (text + " " + base)[:220] if text else base
 
 
 def needs_search(message):
@@ -506,6 +520,9 @@ _AGENT_NAME_ALIASES = [
     ("story", ["story agent", "story wale", "स्टोरी एजेंट"]),
     ("clipping", ["clipping", "clip agent", "क्लिपिंग"]),
     ("freelance", ["freelance", "फ्रीलांस", "फ्रीलान्स"]),
+    ("jobs_scout", ["jobs scout", "job scout", "jobs out", "jobs agent",
+                    "job agent", "jobs wale", "जॉब्स स्काउट", "जॉब स्काउट",
+                    "जॉब्स आउट", "जॉब एजेंट"]),
     ("trading", ["trading", "ट्रेडिंग"]),
     ("audience", ["audience", "ऑडियंस", "ऑडियन्स"]),
     ("trend", ["trend agent", "trend wale", "trend scout", "ट्रेंड एजेंट"]),
@@ -831,6 +848,10 @@ def maybe_create_agent_from_message(message, created_by="Adam"):
     if not re.search(r"\b(agent|member|saathi|sathi)\b", low):
         return None
     if not _CREATE_VERB_RE.search(low):
+        return None
+    # Jobs Scout pehle se built-in team member hai — usi naam ka custom
+    # duplicate mat banao, baat seedha usi agent ko jayegi.
+    if re.search(r"\bjobs?\s+(scout|out)\b", low):
         return None
     # Sirf poochhna ("agent banaya kya?") order nahi hai
     if re.search(r"(banaya|bana diya|add hua|jud gaya)\s*(kya)?\s*\??\s*$",
@@ -1855,12 +1876,12 @@ small{color:#aaa}
 <div style="background:#1c1c1c;border-radius:12px;padding:12px;margin:10px 0">
 <b>👑 Maki</b> <small>(main boss)</small><br>
 &nbsp;&nbsp;↳ <b>☁️ Adam (Cloud Agent)</b> <small>(Maki ke neeche, ye website)</small><br>
-&nbsp;&nbsp;&nbsp;&nbsp;↳ <b>👥 Team:</b> <span id="teamlist">Story, Clipping, Freelance, Trading, Audience, Upload, Trend, Scene, Editing, Upload Manager</span>
+&nbsp;&nbsp;&nbsp;&nbsp;↳ <b>👥 Team:</b> <span id="teamlist">Story, Clipping, Freelance, Jobs Scout, Trading, Audience, Upload, Trend, Scene, Editing, Upload Manager</span>
 </div>
 <label>Agent chuno:
 <select id="agent">
 <option value="general">General Dost</option><option value="story">Story Agent</option>
-<option value="clipping">Clipping Agent</option><option value="freelance">Freelance Agent</option>
+<option value="clipping">Clipping Agent</option><option value="freelance">Freelance Agent</option><option value="jobs_scout">Jobs Scout Agent (freelance jobs dhundhe)</option>
 <option value="trading">Trading Agent (paper)</option><option value="audience">Audience Agent</option>
 <option value="upload">Upload Agent</option><option value="trend">Trend Agent</option>
 <option value="scene">Scene Agent (script se scene)</option>
@@ -1993,7 +2014,7 @@ function flushUtterance(){const text=heardText();heardFinal='';heardInterim='';c
  Promise.resolve(sendMessage(text,true)).finally(()=>{sendingVoice=false;if(talkMode)scheduleRestart(700);});}
 function setStatus(t){vstatus.textContent=t;}
 // --- Har agent ki alag awaaz: pitch + speed (+ alag system voice agar mile) ---
-const AGENT_VOICES={maki:{pitch:1.28,rate:0.97,voice_index:1},general:{pitch:0.82,rate:0.94,voice_index:0},instagram:{pitch:1.38,rate:1.09,voice_index:2},youtube:{pitch:1.04,rate:1.13,voice_index:3},thumbnail:{pitch:1.52,rate:1.04,voice_index:4},story:{pitch:0.94,rate:0.88,voice_index:5},clipping:{pitch:1.16,rate:1.19,voice_index:6},freelance:{pitch:0.90,rate:1.00,voice_index:7},trading:{pitch:0.72,rate:0.91,voice_index:8},audience:{pitch:1.21,rate:1.02,voice_index:9},upload:{pitch:1.00,rate:0.85,voice_index:10},trend:{pitch:1.44,rate:1.16,voice_index:11},scene:{pitch:0.78,rate:0.82,voice_index:12},editor:{pitch:1.11,rate:1.23,voice_index:13},upload_manager:{pitch:0.86,rate:0.90,voice_index:14}};
+const AGENT_VOICES={maki:{pitch:1.28,rate:0.97,voice_index:1},general:{pitch:0.82,rate:0.94,voice_index:0},instagram:{pitch:1.38,rate:1.09,voice_index:2},youtube:{pitch:1.04,rate:1.13,voice_index:3},thumbnail:{pitch:1.52,rate:1.04,voice_index:4},story:{pitch:0.94,rate:0.88,voice_index:5},clipping:{pitch:1.16,rate:1.19,voice_index:6},freelance:{pitch:0.90,rate:1.00,voice_index:7},trading:{pitch:0.72,rate:0.91,voice_index:8},audience:{pitch:1.21,rate:1.02,voice_index:9},upload:{pitch:1.00,rate:0.85,voice_index:10},trend:{pitch:1.44,rate:1.16,voice_index:11},scene:{pitch:0.78,rate:0.82,voice_index:12},editor:{pitch:1.11,rate:1.23,voice_index:13},upload_manager:{pitch:0.86,rate:0.90,voice_index:14},jobs_scout:{pitch:1.31,rate:0.99,voice_index:15}};
 function voiceProfile(agent){
  if(AGENT_VOICES[agent])return AGENT_VOICES[agent];
  const meta=cloudAgentMeta[String(agent||'').replace('custom:','')];
@@ -2269,8 +2290,8 @@ textarea{width:100%;box-sizing:border-box;padding:11px;border-radius:14px;font-s
 #videostop{background:#312e5f;color:#fff}
 </style></head><body><main>
 <div class="meeting-bar"><h2 style="margin:6px 0">🌌 Team Update Meeting <small>Galaxy Studio</small></h2>
-<span><span class="live-dot"></span> <small>Meeting live • saare 15 agents hazir • password nahi hai • sirf hamari team</small></span></div>
-<p><small>Mic khud khula hai — bas bolo, jiska naam loge woh jawab dega. Saare 15 agents ke tile neeche dikh rahe hain, kisi par bhi tap karke seedha usse baat karo. Baat/discussion ke liye permission maangne ki zaroorat nahi — team seedha baat karegi. Tile par tap karke agent bhi chun sakte ho — har agent ki awaaz (pitch/speed) aur face alag hai, bolne wale ka face chamkega, munh hilega aur baat ke hisab se gussa, hasna, hairan ya khush wala reaction aayega. Har baat memory me save hoti hai, taaki Maki baad me Adam se poochh sake. Sach ye hai: agents asli video participant nahi hain, unki awaaz is phone ke speaker se aati hai aur jawab neeche chat me bhi dikhta hai. Asli Maki bhi room me live voice me nahi aa sakti — Maki tile ya "Maki ko Bulao" se sawaal bhejo, woh queue me save hoga, Maki bahar se padhkar jawab bhejegi aur jawab yahi Maki ki alag awaaz me sunai dega. Thoda delay hoga, real-time nahi hai. Room ki har baat save hoti hai, taaki Maki yaad rakhkar jawab de.</small></p>
+<span><span class="live-dot"></span> <small>Meeting live • saare 16 agents hazir • password nahi hai • sirf hamari team</small></span></div>
+<p><small>Mic khud khula hai — bas bolo, jiska naam loge woh jawab dega. Saare 16 agents ke tile neeche dikh rahe hain, kisi par bhi tap karke seedha usse baat karo. Baat/discussion ke liye permission maangne ki zaroorat nahi — team seedha baat karegi. Tile par tap karke agent bhi chun sakte ho — har agent ki awaaz (pitch/speed) aur face alag hai, bolne wale ka face chamkega, munh hilega aur baat ke hisab se gussa, hasna, hairan ya khush wala reaction aayega. Har baat memory me save hoti hai, taaki Maki baad me Adam se poochh sake. Sach ye hai: agents asli video participant nahi hain, unki awaaz is phone ke speaker se aati hai aur jawab neeche chat me bhi dikhta hai. Asli Maki bhi room me live voice me nahi aa sakti — Maki tile ya "Maki ko Bulao" se sawaal bhejo, woh queue me save hoga, Maki bahar se padhkar jawab bhejegi aur jawab yahi Maki ki alag awaaz me sunai dega. Thoda delay hoga, real-time nahi hai. Room ki har baat save hoti hai, taaki Maki yaad rakhkar jawab de.</small></p>
 <div id="grid">
 <div class="tile boss" data-agent="" data-label="Visal"><span class="mic-ico">🎤</span><div class="avatar">👑</div><div class="tile-name">Visal</div><div class="tile-role">Boss</div><span class="tile-status" id="st-visal">🟢 Meeting me hai</span></div>
 <div class="tile" data-agent="maki" data-label="Maki"><span class="mic-ico">🎤</span><div class="avatar">🌸</div><div class="tile-name">Maki</div><div class="tile-role">Main Agent • sawaal queue me jayega, jawab awaaz me aayega</div><span class="tile-status" id="st-maki">🟢 Ready</span></div>
@@ -2283,6 +2304,7 @@ textarea{width:100%;box-sizing:border-box;padding:11px;border-radius:14px;font-s
 <div class="tile" data-agent="editor" data-label="Editor Agent"><span class="mic-ico">🎤</span><div class="avatar">✂️</div><div class="tile-name">Editor Agent</div><div class="tile-role">Editing • hook • loop • video banata hai</div><span class="tile-status" id="st-editor">🟢 Ready</span></div>
 <div class="tile" data-agent="clipping" data-label="Clipping Agent"><span class="mic-ico">🎤</span><div class="avatar">🎞️</div><div class="tile-name">Clipping Agent</div><div class="tile-role">Campaign • rules • submit</div><span class="tile-status" id="st-clipping">🟢 Ready</span></div>
 <div class="tile" data-agent="freelance" data-label="Freelance Agent"><span class="mic-ico">🎤</span><div class="avatar">💼</div><div class="tile-name">Freelance Agent</div><div class="tile-role">Proposal • gig • client</div><span class="tile-status" id="st-freelance">🟢 Ready</span></div>
+<div class="tile" data-agent="jobs_scout" data-label="Jobs Scout Agent"><span class="mic-ico">🎤</span><div class="avatar">🔎</div><div class="tile-name">Jobs Scout Agent</div><div class="tile-role">Freelance jobs • scam check • source ke saath</div><span class="tile-status" id="st-jobs_scout">🟢 Ready</span></div>
 <div class="tile" data-agent="trading" data-label="Trading Agent"><span class="mic-ico">🎤</span><div class="avatar">📊</div><div class="tile-name">Trading Agent</div><div class="tile-role">Paper trading • trend • risk</div><span class="tile-status" id="st-trading">🟢 Ready</span></div>
 <div class="tile" data-agent="audience" data-label="Audience Agent"><span class="mic-ico">🎤</span><div class="avatar">👀</div><div class="tile-name">Audience Agent</div><div class="tile-role">Score • hook check • sudhaar</div><span class="tile-status" id="st-audience">🟢 Ready</span></div>
 <div class="tile" data-agent="trend" data-label="Trend Agent"><span class="mic-ico">🎤</span><div class="avatar">📈</div><div class="tile-name">Trend Agent</div><div class="tile-role">Trend • source • idea</div><span class="tile-status" id="st-trend">🟢 Ready</span></div>
@@ -2309,7 +2331,7 @@ textarea{width:100%;box-sizing:border-box;padding:11px;border-radius:14px;font-s
 <div style="background:#1e1745cc;border:1px solid #7c6cf044;border-radius:16px;padding:12px;margin:10px 0">
 <b>👑 Maki</b> <small>(main boss)</small><br>
 &nbsp;&nbsp;↳ <b>☁️ Adam (Cloud Agent)</b> <small>(Maki ke neeche, ye website)</small><br>
-&nbsp;&nbsp;&nbsp;&nbsp;↳ <b>👥 Team:</b> <span id="teamlist">Story, Clipping, Freelance, Trading, Audience, Upload, Trend, Scene, Editing, Upload Manager</span>
+&nbsp;&nbsp;&nbsp;&nbsp;↳ <b>👥 Team:</b> <span id="teamlist">Story, Clipping, Freelance, Jobs Scout, Trading, Audience, Upload, Trend, Scene, Editing, Upload Manager</span>
 </div>
 
 <div class="row">
@@ -2317,7 +2339,7 @@ textarea{width:100%;box-sizing:border-box;padding:11px;border-radius:14px;font-s
 <option value="general">Adam (Cloud Agent)</option><option value="maki">Maki</option>
 <option value="instagram">Instagram Agent</option><option value="youtube">YouTube Agent</option>
 <option value="thumbnail">Thumbnail Agent</option><option value="story">Story Agent</option>
-<option value="clipping">Clipping Agent</option><option value="freelance">Freelance Agent</option>
+<option value="clipping">Clipping Agent</option><option value="freelance">Freelance Agent</option><option value="jobs_scout">Jobs Scout Agent (freelance jobs dhundhe)</option>
 <option value="trading">Trading Agent (paper)</option><option value="audience">Audience Agent</option>
 <option value="upload">Upload Agent</option><option value="trend">Trend Agent</option>
 <option value="scene">Scene Agent</option><option value="editor">Editing Agent</option>
@@ -2402,7 +2424,7 @@ function applyCreatedAgents(list){
 if(!$('room').value)$('room').value='visal-cloud-team-'+Math.random().toString(36).slice(2,8);
 function setStatus(t){statusEl.textContent=t;}
 function add(text,cls){const d=document.createElement('div');d.className='msg '+cls;d.textContent=text;log.appendChild(d);log.scrollTop=log.scrollHeight;}
-add('Namaste Visal! Team Update Meeting me sab hazir hain. Mic khud khula hai — bas bolo, jiska naam loge woh jawab dega. Saare 15 agents ke tile neeche dikh rahe hain, kisi par bhi tap karke seedha usse baat karo. Baat/discussion ke liye permission maangne ki zaroorat nahi — team seedha baat karegi.','ai');
+add('Namaste Visal! Team Update Meeting me sab hazir hain. Mic khud khula hai — bas bolo, jiska naam loge woh jawab dega. Saare 16 agents ke tile neeche dikh rahe hain, kisi par bhi tap karke seedha usse baat karo. Baat/discussion ke liye permission maangne ki zaroorat nahi — team seedha baat karegi.','ai');
 // --- Studio Screen: AI video + Thumbnail cover, bina link daale ---
 // Editor video render kare ya Thumbnail agent cover banaye, dono server
 // par rakhe jate hain; room polling se jo naya bane wohi khud screen
@@ -2517,6 +2539,7 @@ const FACE_STYLES={
  story:{skin:'#f4c69a',hair:'#3b2416',accent:'#7a4fd0',hairStyle:'long'},
  clipping:{skin:'#caa06f',hair:'#111827',accent:'#e8590c',hairStyle:'cap'},
  freelance:{skin:'#ffd2a8',hair:'#4a2c14',accent:'#2456a6',hairStyle:'bun'},
+ jobs_scout:{skin:'#d9a066',hair:'#14213d',accent:'#0e7490',hairStyle:'curly'},
  trading:{skin:'#a96f43',hair:'#050505',accent:'#16a34a',hairStyle:'side'},
  audience:{skin:'#f7cfa5',hair:'#8a4b16',accent:'#d6336c',hairStyle:'curly'},
  upload:{skin:'#d7a173',hair:'#263238',accent:'#0284c7',hairStyle:'spiky'},
@@ -2673,7 +2696,7 @@ function flushUtterance(){
  Promise.resolve(sendAgent(text)).finally(()=>{sendingVoice=false;
   if(talkMode)scheduleRestart(700);});}
 // --- Har agent ki alag awaaz: pitch + speed (+ alag system voice agar mile) ---
-const AGENT_VOICES={maki:{pitch:1.28,rate:0.97,voice_index:1},general:{pitch:0.82,rate:0.94,voice_index:0},instagram:{pitch:1.38,rate:1.09,voice_index:2},youtube:{pitch:1.04,rate:1.13,voice_index:3},thumbnail:{pitch:1.52,rate:1.04,voice_index:4},story:{pitch:0.94,rate:0.88,voice_index:5},clipping:{pitch:1.16,rate:1.19,voice_index:6},freelance:{pitch:0.90,rate:1.00,voice_index:7},trading:{pitch:0.72,rate:0.91,voice_index:8},audience:{pitch:1.21,rate:1.02,voice_index:9},upload:{pitch:1.00,rate:0.85,voice_index:10},trend:{pitch:1.44,rate:1.16,voice_index:11},scene:{pitch:0.78,rate:0.82,voice_index:12},editor:{pitch:1.11,rate:1.23,voice_index:13},upload_manager:{pitch:0.86,rate:0.90,voice_index:14}};
+const AGENT_VOICES={maki:{pitch:1.28,rate:0.97,voice_index:1},general:{pitch:0.82,rate:0.94,voice_index:0},instagram:{pitch:1.38,rate:1.09,voice_index:2},youtube:{pitch:1.04,rate:1.13,voice_index:3},thumbnail:{pitch:1.52,rate:1.04,voice_index:4},story:{pitch:0.94,rate:0.88,voice_index:5},clipping:{pitch:1.16,rate:1.19,voice_index:6},freelance:{pitch:0.90,rate:1.00,voice_index:7},trading:{pitch:0.72,rate:0.91,voice_index:8},audience:{pitch:1.21,rate:1.02,voice_index:9},upload:{pitch:1.00,rate:0.85,voice_index:10},trend:{pitch:1.44,rate:1.16,voice_index:11},scene:{pitch:0.78,rate:0.82,voice_index:12},editor:{pitch:1.11,rate:1.23,voice_index:13},upload_manager:{pitch:0.86,rate:0.90,voice_index:14},jobs_scout:{pitch:1.31,rate:0.99,voice_index:15}};
 function voiceProfile(agent){
  if(AGENT_VOICES[agent])return AGENT_VOICES[agent];
  const meta=cloudAgentMeta[String(agent||'').replace('custom:','')];
@@ -3135,8 +3158,8 @@ class Handler(BaseHTTPRequestHandler):
                              "model": GEMINI_MODEL, "agents": sorted(AGENTS),
                              "ffmpeg": bool(shutil.which("ffmpeg")),
                              "voice": "browser-hi-IN room auto-listen (room khulte hi mic khud sunta hai, Bolo button nahi, sirf Sunna Band Karo; pehli baar permission ke liye ek tap lag sakta hai; agent bolte waqt mic band, jawab ke baad khud sunta hai)", "group_room": "/room", "intro": "/intro (galaxy voice calibration, PC control nahi)",
-                             "meeting": "galaxy-studio theme (Visal + saare 15 agents ke bade alag face wale tiles: Maki,Adam,Instagram,YouTube,Thumbnail,Story,Scene,Editor,Clipping,Freelance,Trading,Audience,Trend,Upload,Upload Manager + Adam ke banaye custom; bolte time munh animation + gussa/hasna/hairan/khush/dukhi/pyaar/soch/dar/thaka/sharm reactions, discussion me bhi)",
-                             "search": "duckduckgo+bing-free",
+                             "meeting": "galaxy-studio theme (Visal + saare 16 agents ke bade alag face wale tiles: Maki,Adam,Instagram,YouTube,Thumbnail,Story,Scene,Editor,Clipping,Freelance,Trading,Audience,Trend,Upload,Upload Manager,Jobs Scout + Adam ke banaye custom; bolte time munh animation + gussa/hasna/hairan/khush/dukhi/pyaar/soch/dar/thaka/sharm reactions, discussion me bhi)",
+                             "search": "duckduckgo+bing-free", "jobs_scout": "Jobs Scout Agent meeting tile+face+alag awaaz; freelance jobs search se source ke saath, scam/deposit reject, bid/apply permission bina nahi",
                              "autonomous": "half (sujhav only, approval bina upload nahi)",
                              "adam_inbox": len(_inbox), "memory_items": len(_memory),
                              "agent_voices": AGENT_VOICES,
@@ -3455,7 +3478,14 @@ class Handler(BaseHTTPRequestHandler):
                 "demo": False, "created_agent": made})
         if not daily_count_ok():
             return finish(429, {"error": "Aaj ki free limit khatam. Kal phir try karo, bill nahi banega."})
-        search_results = search_duckduckgo(message) if needs_search(message) else []
+        if agent == "jobs_scout":
+            # Jobs Scout bina search ke job nahi banayega — hamesha asal
+            # search results ke saath jawab dega.
+            search_results = search_duckduckgo(jobs_search_query(message))
+        elif needs_search(message):
+            search_results = search_duckduckgo(message)
+        else:
+            search_results = []
         _state["count"] += 1
         if not GEMINI_API_KEY:
             if search_results:
