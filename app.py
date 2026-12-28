@@ -1422,13 +1422,14 @@ function hindiVoice(agent){
 }
 if('speechSynthesis' in window)speechSynthesis.onvoiceschanged=()=>{};
 function speak(text,agent,done){
- const finish=()=>{speaking=false;setTile(agent,'','🟢 Ready');
+ let finished=false;
+ const finish=()=>{if(finished)return;finished=true;speaking=false;setTile(agent,'','🟢 Ready');
   if(done){done();return;}
   if(talkMode){setStatus('🎤 Sun raha hoon, bolo...');startListen();}
   else setStatus('Agent ka jawab ho gaya.');};
  if(!('speechSynthesis' in window)){finish();return;}
- speechSynthesis.cancel();
- const u=new SpeechSynthesisUtterance(text.replace(/[*#_`>]/g,'').slice(0,600));
+ const clean=text.replace(/[*#_`>]/g,'').slice(0,600);
+ const u=new SpeechSynthesisUtterance(clean);
  const vp=voiceProfile(agent);
  u.lang='hi-IN';const v=hindiVoice(agent);if(v)u.voice=v;
  u.pitch=vp.pitch;u.rate=vp.rate;
@@ -1436,7 +1437,17 @@ function speak(text,agent,done){
  const t=tileOf(agent);
  setStatus('🔊 '+(t?t.dataset.label:'Agent')+' bol raha hai (pitch '+vp.pitch+', speed '+vp.rate+')...');
  u.onend=u.onerror=finish;
+ // Chrome Android bug: bina user-gesture ke (polling se) TTS kabhi shuru hi
+ // nahi hota aur onend bhi nahi aata — speaking hamesha true reh jata tha aur
+ // Maki ka jawab kabhi bolta hi nahi tha. Watchdog: samay par finish karo,
+ // aur resume() se paused awaaz jagao.
+ const watchdog=setTimeout(()=>{try{speechSynthesis.cancel();}catch(e){}finish();},
+  Math.min(30000,4000+clean.length*110));
+ const origFinish=finish;
+ u.onend=u.onerror=()=>{clearTimeout(watchdog);origFinish();};
+ try{speechSynthesis.resume();}catch(e){}
  speechSynthesis.speak(u);
+ try{speechSynthesis.resume();}catch(e){}
 }
 function startListen(){
  if(!SR){setStatus('Is browser me voice nahi chalegi. Chrome me kholo.');return;}
@@ -1499,7 +1510,7 @@ function sendAgent(message,agentOverride){
 // --- Maki bridge: sawaal queue me, asli Maki ka jawab awaaz me ---
 let makiQueue=[],makiSeen=[];
 try{makiQueue=JSON.parse(localStorage.getItem('makiQueue')||'[]');}catch(e){makiQueue=[];}
-try{makiSeen=JSON.parse(localStorage.getItem('makiSeenReplies')||'[]');}catch(e){makiSeen=[];}
+try{makiSeen=JSON.parse(localStorage.getItem('makiSeenRepliesV2')||'[]');}catch(e){makiSeen=[];}
 function saveMakiQueue(q){if(Array.isArray(q)){makiQueue=q;localStorage.setItem('makiQueue',JSON.stringify(q));}}
 function askMaki(message){
  return new Promise(async resolve=>{
@@ -1514,14 +1525,28 @@ function askMaki(message){
    if(d.error)reply=d.error;
    saveMakiQueue(d.queue);saveConversation(d.conversation);saveMemory(d.memory);
   }catch(e){reply='Server tak sawaal nahi gaya. Net check karke phir bhejo.';}
+  // Placeholder awaaz me NAHI bolte — baar-baar wahi line sunai deti thi aur
+  // woh TTS asli jawab wale polling ko rok deta tha. Sirf log/status.
   add('🌸 Maki: '+reply,'ai');
+  setStatus('🌸 Sawaal Maki ko gaya. Jawab aate hi yahi log me dikhega aur awaaz me sunega.');
   history.push({role:'user',text:message},{role:'model',text:reply});history=history.slice(-12);
-  speak(reply,'maki',resolve);
+  resolve();
+  setTimeout(pollMaki,2000);
  });
 }
 let makiPolling=false;
+const makiSpeakQueue=[];
+async function drainMakiSpeak(){
+ while(makiSpeakQueue.length){
+  if(speaking){await new Promise(r=>setTimeout(r,1000));continue;}
+  const item=makiSpeakQueue.shift();
+  setTile('maki','speaking','🔊 Maki bol rahi hai');
+  await new Promise(res=>speak(item.reply,'maki',res));
+ }
+}
 async function pollMaki(){
- if(makiPolling||speaking)return;makiPolling=true;
+ // speaking par poll mat roko: jawab pehle log me dikhe, bolna queue se hoga.
+ if(makiPolling)return;makiPolling=true;
  try{
   const r=await fetch('/api/maki-queue',{method:'POST',headers:{'Content-Type':'application/json'},
    body:JSON.stringify({queue:makiQueue,conversation:adamConversation,memory:adamMemory})});
@@ -1530,10 +1555,10 @@ async function pollMaki(){
   for(const item of (d.queue||[])){
    if(item.status==='answered'&&item.reply&&!makiSeen.includes(item.id)){
     makiSeen.push(item.id);makiSeen=makiSeen.slice(-50);
-    localStorage.setItem('makiSeenReplies',JSON.stringify(makiSeen));
+    localStorage.setItem('makiSeenRepliesV2',JSON.stringify(makiSeen));
     add('🌸 Maki ka jawab: '+item.reply,'ai');
-    setTile('maki','speaking','🔊 Maki bol rahi hai');
-    await new Promise(res=>speak(item.reply,'maki',res));
+    setStatus('🌸 Maki ka jawab aa gaya — log me hai, awaaz me bhi sunega.');
+    makiSpeakQueue.push(item);drainMakiSpeak();
    }
   }
   const pend=(d.queue||[]).filter(i=>i.status==='pending').length;
@@ -1542,6 +1567,8 @@ async function pollMaki(){
  makiPolling=false;
 }
 setInterval(pollMaki,8000);setTimeout(pollMaki,1500);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)pollMaki();});
+window.addEventListener('focus',pollMaki);
 $('callmaki').onclick=()=>{
  selectTile('maki',false);
  const m=box.value.trim();
