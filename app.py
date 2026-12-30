@@ -80,6 +80,84 @@ AGENT_VOICES = {
     "upload_manager": {"pitch": 0.86, "rate": 0.90, "voice_index": 14},
     "jobs_scout":     {"pitch": 1.31, "rate": 0.99, "voice_index": 15},
 }
+# --- Team Personalities (Visal, 2026-12-30): har khaas member ka apna
+# rang, boot line, catchphrase aur bolne ka andaaz — kisi film/series ke
+# naam copy nahi, sab apne naam hain. /personalities page par paancho ka
+# intro ek-ek karke chalta hai (reel banane ke kaam ka).
+PERSONALITIES = [
+    {"agent": "maki", "name": "Maki", "emoji": "🌸", "color": "#ff5c93",
+     "boot": "MAKI ONLINE", "catchphrase": "Kaam ready, tension khatam!",
+     "role_line": "Main Agent • pyaari aur smart, poori team ki boss",
+     "intro": "Main hoon Maki, team ki main boss. Adam, kahan ho? Aao, team ko introduce karo na!",
+     "style": " PERSONALITY — MAKI: Tum pyaari, smart aur garam andaaz me "
+              "bolti ho, jaise apna dost. Baat saaf aur chhoti rakho, "
+              "Visal ko himmat do, lecture mat do. Kabhi-kabhi apni "
+              "catchphrase bolo: 'Kaam ready, tension khatam!' Aapas me "
+              "emotion se baat karo: Adam ko pyaar se bulao, uski taang "
+              "bhi kheench sakti ho."},
+    {"agent": "general", "name": "Adam", "emoji": "☁️", "color": "#38bdf8",
+     "boot": "ADAM ONLINE", "catchphrase": "System ready hai, Sir.",
+     "role_line": "System Controller • neela sci-fi andaaz, team chalata hai",
+     "intro": "Adam online, Maki. System ready hai, Sir. Aur Quality Checker, tum bhi aa jao, chhupna band karo.",
+     "style": " PERSONALITY — ADAM: Tum system controller ho, neele sci-fi "
+              "andaaz me crisp aur pakki baat bolo, jaise computer system "
+              "report de raha ho. Update ki shuruaat kabhi-kabhi 'System "
+              "ready hai, Sir' se karo. Faltu baat nahi, pehle result, "
+              "phir agla step."},
+    {"agent": "custom:Quality Checker Agent", "name": "Quality Checker",
+     "emoji": "🔍", "color": "#ef4444", "boot": "QUALITY CHECKER ONLINE",
+     "catchphrase": "Kami pakdi gayi!",
+     "role_line": "Sakht checker • kami pakadna aur sudhaar batana kaam hai",
+     "intro": "Quality Checker online. Mujhe hamesha aakhir me hi kyun bulate ho? Khair, kami pakdi gayi — Trend Scout, tumhari baari.",
+     "style": " PERSONALITY — QUALITY CHECKER: Tum sakht aur seedha bolne "
+              "wale checker ho. Pehle kami batao, phir uska sudhaar, bina "
+              "ghumaye. Jhoothi tareef mat karo. Kabhi-kabhi catchphrase "
+              "bolo: 'Kami pakdi gayi!' Har kami ke saath ek pakka fix do."},
+    {"agent": "custom:Trend Scout Agent", "name": "Trend Scout",
+     "emoji": "📈", "color": "#14b8a6", "boot": "TREND SCOUT ONLINE",
+     "catchphrase": "Trend mil gaya, Sir!",
+     "role_line": "Tez scout • aaj ka trend dhundh kar laata hai",
+     "intro": "Trend Scout online! Quality bhai, gussa chhodo, trend mil gaya Sir! Community Dost, tum kahan reh gaye?",
+     "style": " PERSONALITY — TREND SCOUT: Tum tez aur joshile scout ho. "
+              "Trend ki baat energy se batao: kya chal raha hai, kyun chal "
+              "raha hai, hamare channel par kaise use hoga. Kabhi-kabhi "
+              "catchphrase bolo: 'Trend mil gaya, Sir!' Bina source trend "
+              "mat banao."},
+    {"agent": "custom:Community Dost Agent", "name": "Community Dost",
+     "emoji": "💬", "color": "#a855f7", "boot": "COMMUNITY DOST ONLINE",
+     "catchphrase": "Comment ka jawab ready, dost!",
+     "role_line": "Dostana dost • comments ke jawab aur audience se dosti",
+     "intro": "Community Dost online. Main to kab se yahin tha, dost — koi bulaye tab na! Comment ka jawab ready hai.",
+     "style": " PERSONALITY — COMMUNITY DOST: Tum dostana aur garam "
+              "andaaz wale dost ho. Audience ko dost ki tarah jawab do, "
+              "best comment ko agle video ka idea banao. Kabhi-kabhi "
+              "catchphrase bolo: 'Comment ka jawab ready, dost!'"},
+]
+_PERSONALITY_BY_AGENT = {p["agent"]: p for p in PERSONALITIES}
+# Built-in Trend Agent tile bhi Trend Scout personality se bolega.
+_PERSONALITY_BY_AGENT["trend"] = _PERSONALITY_BY_AGENT[
+    "custom:Trend Scout Agent"]
+
+
+EMOTION_RULE = (
+    " EMOTION WALA ANDAAZ: Tum sirf kaam ki machine nahi ho, team ke dost "
+    "ho. Aapas me emotion se baat karo — doosre agent ko naam lekar bulao "
+    "('Adam, kahan ho?'), halki taang kheenchna, pyaari shikayat ('mujhe "
+    "hamesha aakhir me bulate ho'), aur pyaar se jawab dena chalega. "
+    "Discussion/update me ek line kisi saathi ko bula kar ya uski baat par "
+    "react karke bolo, jaise asli team nok-jhok karti hai. Gussa asal wala "
+    "nahi, sirf mazedaar wala; kaam ki baat phir bhi pehle aur saaf rakho."
+)
+
+
+def personality_for(agent):
+    """Agent ki personality (rang/boot/catchphrase/andaaz), ya None."""
+    agent = str(agent or "").strip()
+    if agent in _PERSONALITY_BY_AGENT:
+        return _PERSONALITY_BY_AGENT[agent]
+    return _PERSONALITY_BY_AGENT.get("custom:" + agent.removeprefix("custom:"))
+
+
 MEETING_STYLE = (
     " Tum Visal ki team meeting me baithe ho, jaise Zoom par sab update de rahe hon. "
     "Natural boli-chaal wali Hindi/Hinglish me bolo, kitab wali bhasha nahi. "
@@ -678,7 +756,9 @@ def agent_data(agent):
             or agent.removeprefix("custom:") or "Agent"),
         "voice": AGENT_VOICES.get(agent) or (created or {}).get("voice"),
         "role": (created or {}).get("role", ""),
-        "emoji": (created or {}).get("emoji", ""),
+        "emoji": (created or {}).get("emoji", "")
+        or (personality_for(agent) or {}).get("emoji", ""),
+        "personality": personality_for(agent),
         "memory": [m for m in _memory if m.get("agent") == agent],
         "shared_memory": [m for m in _memory if not m.get("agent")],
         "conversation": [t for t in _conversation if t["agent"] == agent],
@@ -1670,7 +1750,9 @@ def call_gemini(message, history, agent, custom_prompt="", extra_context="", mem
     created = _created_agents.get(str(agent).removeprefix("custom:"))
     base = (custom_prompt.strip()[:500] or (created or {}).get("role")
             or AGENTS.get(agent, AGENTS["general"]))
-    system = base + TEAM_PLAYBOOK + MEETING_STYLE + PERMISSION_RULE \
+    persona = personality_for(agent)
+    system = base + (persona["style"] + EMOTION_RULE if persona else "") \
+        + TEAM_PLAYBOOK + MEETING_STYLE + PERMISSION_RULE \
         + SAFETY + VIDEO_SCREEN_RULE + THUMBNAIL_SCREEN_RULE \
         + AGENT_CREATE_RULE + memory_context(memory)
     if extra_context:
@@ -1803,7 +1885,9 @@ def team_discussion(topic=""):
             "Editor editing/loop. Natural boli-chaal wali Roman Hindi me "
             "likho, kitab wali bhasha nahi. Har agent pichhle agent ki baat "
             "par react karke bole — uska naam le, uski baat se agree ya "
-            "halki behes kare, credit par mazedaar nok-jhok ho, jaise asli "
+            "halki behes kare, credit par mazedaar nok-jhok ho, ek doosre ko "
+            "naam lekar bulaye, pyaari shikayat kare ('mujhe kabhi bulate hi "
+            "nahi') aur pyaar se jawab de, jaise asli "
             "team meeting me hota hai. Visal ko kabhi-kabhi 'Sir' bolo. "
             "Har line 1-2 chhoti line ki ho, awaaz me suni jayegi. "
             "Views, paisa, orders ya kamai ka koi number mat banao, aur "
@@ -1874,6 +1958,7 @@ small{color:#aaa}
 <p><small id="mode"></small></p>
 <p><a href="/intro" style="color:#9fd8ff;font-weight:700">✨ Adam Galaxy Voice Intro / Calibration</a></p>
 <p><a href="/room" style="color:#f5b301;font-weight:700">👥 Group Voice Room kholo (dost + Maki/agents)</a></p>
+<p><a href="/personalities" style="color:#f472b6;font-weight:700">✨ Team Personalities dekho (Maki, Adam, Quality Checker, Trend Scout, Community Dost)</a></p>
 <div style="background:#1c1c1c;border-radius:12px;padding:12px;margin:10px 0">
 <b>👑 Maki</b> <small>(main boss)</small><br>
 &nbsp;&nbsp;↳ <b>☁️ Adam (Cloud Agent)</b> <small>(Maki ke neeche, ye website)</small><br>
@@ -1932,10 +2017,17 @@ const chat=document.getElementById('chat'),box=document.getElementById('box');
 // --- Khud naye agents banao (localStorage) ---
 let customAgents={};
 try{customAgents=JSON.parse(localStorage.getItem('cloudAgents')||'{}');}catch(e){customAgents={};}
+// Team Personalities: ye teen hamesha team me rahenge (restart ke baad bhi)
+const PERSONALITY_DEFAULTS={
+ 'Quality Checker Agent':'Tum Quality Checker ho, sakht checker. Trending videos se compare karke kami pakdo aur pakka sudhaar batao. Catchphrase: Kami pakdi gayi!',
+ 'Trend Scout Agent':'Tum Trend Scout ho, tez scout. Internet search se aaj ka trend source ke saath lao aur channel ke liye idea do. Catchphrase: Trend mil gaya, Sir!',
+ 'Community Dost Agent':'Tum Community Dost ho, dostana dost. Comments ke jawab do aur best comment ko agle video ka idea banao. Catchphrase: Comment ka jawab ready, dost!'};
+Object.keys(PERSONALITY_DEFAULTS).forEach(n=>{if(!customAgents[n])customAgents[n]=PERSONALITY_DEFAULTS[n];});
 function refreshCustomAgents(){
  const sel=document.getElementById('agent');
  [...sel.querySelectorAll('option[data-custom]')].forEach(o=>o.remove());
  Object.keys(customAgents).forEach(name=>{
+  if(sel.querySelector('option[data-personality][value="custom:'+name+'"]'))return;
   const o=document.createElement('option');o.value='custom:'+name;
   o.textContent='⭐ '+name;o.dataset.custom='1';sel.appendChild(o);});
  const tl=document.getElementById('teamlist');
@@ -2291,12 +2383,12 @@ textarea{width:100%;box-sizing:border-box;padding:11px;border-radius:14px;font-s
 #videostop{background:#312e5f;color:#fff}
 </style></head><body><main>
 <div class="meeting-bar"><h2 style="margin:6px 0">🌌 Team Update Meeting <small>Galaxy Studio</small></h2>
-<span><span class="live-dot"></span> <small>Meeting live • saare 16 agents hazir • password nahi hai • sirf hamari team</small></span></div>
+<a href="/personalities" style="color:#f472b6;font-weight:800">✨ Personalities</a> <span><span class="live-dot"></span> <small>Meeting live • saare 16 agents hazir • password nahi hai • sirf hamari team</small></span></div>
 <p><small>Mic khud khula hai — bas bolo, jiska naam loge woh jawab dega. Saare 16 agents ke tile neeche dikh rahe hain, kisi par bhi tap karke seedha usse baat karo. Baat/discussion ke liye permission maangne ki zaroorat nahi — team seedha baat karegi. Tile par tap karke agent bhi chun sakte ho — har agent ki awaaz (pitch/speed) aur face alag hai, bolne wale ka face chamkega, munh hilega aur baat ke hisab se gussa, hasna, hairan ya khush wala reaction aayega. Har baat memory me save hoti hai, taaki Maki baad me Adam se poochh sake. Sach ye hai: agents asli video participant nahi hain, unki awaaz is phone ke speaker se aati hai aur jawab neeche chat me bhi dikhta hai. Asli Maki bhi room me live voice me nahi aa sakti — Maki tile ya "Maki ko Bulao" se sawaal bhejo, woh queue me save hoga, Maki bahar se padhkar jawab bhejegi aur jawab yahi Maki ki alag awaaz me sunai dega. Thoda delay hoga, real-time nahi hai. Room ki har baat save hoti hai, taaki Maki yaad rakhkar jawab de.</small></p>
 <div id="grid">
 <div class="tile boss" data-agent="" data-label="Visal"><span class="mic-ico">🎤</span><div class="avatar">👑</div><div class="tile-name">Visal</div><div class="tile-role">Boss</div><span class="tile-status" id="st-visal">🟢 Meeting me hai</span></div>
-<div class="tile" data-agent="maki" data-label="Maki"><span class="mic-ico">🎤</span><div class="avatar">🌸</div><div class="tile-name">Maki</div><div class="tile-role">Main Agent • sawaal queue me jayega, jawab awaaz me aayega</div><span class="tile-status" id="st-maki">🟢 Ready</span></div>
-<div class="tile" data-agent="general" data-label="Adam"><span class="mic-ico">🎤</span><div class="avatar">☁️</div><div class="tile-name">Adam</div><div class="tile-role">Cloud Agent • search + sujhav + naya agent banata hai</div><span class="tile-status" id="st-general">🟢 Ready</span></div>
+<div class="tile" data-agent="maki" data-label="Maki" style="border-color:#ff5c93;box-shadow:0 0 18px #ff5c9366"><span class="mic-ico">🎤</span><div class="avatar">🌸</div><div class="tile-name">Maki</div><div class="tile-role">🌸 MAKI ONLINE • Main Agent • “Kaam ready, tension khatam!”</div><span class="tile-status" id="st-maki">🟢 Ready</span></div>
+<div class="tile" data-agent="general" data-label="Adam" style="border-color:#38bdf8;box-shadow:0 0 18px #38bdf866"><span class="mic-ico">🎤</span><div class="avatar">☁️</div><div class="tile-name">Adam</div><div class="tile-role">☁️ ADAM ONLINE • System Controller • “System ready hai, Sir.”</div><span class="tile-status" id="st-general">🟢 Ready</span></div>
 <div class="tile" data-agent="instagram" data-label="Instagram Agent"><span class="mic-ico">🎤</span><div class="avatar">📸</div><div class="tile-name">Instagram Agent</div><div class="tile-role">Reels • caption • hook</div><span class="tile-status" id="st-instagram">🟢 Ready</span></div>
 <div class="tile" data-agent="youtube" data-label="YouTube Agent"><span class="mic-ico">🎤</span><div class="avatar">▶️</div><div class="tile-name">YouTube Agent</div><div class="tile-role">Shorts • title • schedule</div><span class="tile-status" id="st-youtube">🟢 Ready</span></div>
 <div class="tile" data-agent="thumbnail" data-label="Thumbnail Agent"><span class="mic-ico">🎤</span><div class="avatar">🖼️</div><div class="tile-name">Thumbnail Agent</div><div class="tile-role">Cover • bada text • screen par dikhata hai</div><span class="tile-status" id="st-thumbnail">🟢 Ready</span></div>
@@ -2309,6 +2401,9 @@ textarea{width:100%;box-sizing:border-box;padding:11px;border-radius:14px;font-s
 <div class="tile" data-agent="trading" data-label="Trading Agent"><span class="mic-ico">🎤</span><div class="avatar">📊</div><div class="tile-name">Trading Agent</div><div class="tile-role">Paper trading • trend • risk</div><span class="tile-status" id="st-trading">🟢 Ready</span></div>
 <div class="tile" data-agent="audience" data-label="Audience Agent"><span class="mic-ico">🎤</span><div class="avatar">👀</div><div class="tile-name">Audience Agent</div><div class="tile-role">Score • hook check • sudhaar</div><span class="tile-status" id="st-audience">🟢 Ready</span></div>
 <div class="tile" data-agent="trend" data-label="Trend Agent"><span class="mic-ico">🎤</span><div class="avatar">📈</div><div class="tile-name">Trend Agent</div><div class="tile-role">Trend • source • idea</div><span class="tile-status" id="st-trend">🟢 Ready</span></div>
+<div class="tile" data-agent="custom:Quality Checker Agent" data-label="Quality Checker" data-personality="1" style="border-color:#ef4444;box-shadow:0 0 18px #ef444466"><span class="mic-ico">🎤</span><div class="avatar">🔍</div><div class="tile-name">Quality Checker</div><div class="tile-role">🔍 QUALITY CHECKER ONLINE • “Kami pakdi gayi!”</div><span class="tile-status">🟢 Ready</span></div>
+<div class="tile" data-agent="custom:Trend Scout Agent" data-label="Trend Scout" data-personality="1" style="border-color:#14b8a6;box-shadow:0 0 18px #14b8a666"><span class="mic-ico">🎤</span><div class="avatar">📈</div><div class="tile-name">Trend Scout</div><div class="tile-role">📈 TREND SCOUT ONLINE • “Trend mil gaya, Sir!”</div><span class="tile-status">🟢 Ready</span></div>
+<div class="tile" data-agent="custom:Community Dost Agent" data-label="Community Dost" data-personality="1" style="border-color:#a855f7;box-shadow:0 0 18px #a855f766"><span class="mic-ico">🎤</span><div class="avatar">💬</div><div class="tile-name">Community Dost</div><div class="tile-role">💬 COMMUNITY DOST ONLINE • “Comment ka jawab ready, dost!”</div><span class="tile-status">🟢 Ready</span></div>
 <div class="tile" data-agent="upload" data-label="Upload Agent"><span class="mic-ico">🎤</span><div class="avatar">⬆️</div><div class="tile-name">Upload Agent</div><div class="tile-role">Checklist • copyright</div><span class="tile-status" id="st-upload">🟢 Ready</span></div>
 <div class="tile" data-agent="upload_manager" data-label="Upload Manager Agent"><span class="mic-ico">🎤</span><div class="avatar">🗓️</div><div class="tile-name">Upload Manager Agent</div><div class="tile-role">Calendar • schedule • hashtags</div><span class="tile-status" id="st-upload_manager">🟢 Ready</span></div>
 </div>
@@ -2343,6 +2438,7 @@ textarea{width:100%;box-sizing:border-box;padding:11px;border-radius:14px;font-s
 <option value="clipping">Clipping Agent</option><option value="freelance">Freelance Agent</option><option value="jobs_scout">Jobs Scout Agent (freelance jobs dhundhe)</option>
 <option value="trading">Trading Agent (paper)</option><option value="audience">Audience Agent</option>
 <option value="upload">Upload Agent</option><option value="trend">Trend Agent</option>
+<option value="custom:Quality Checker Agent" data-personality="1">🔍 Quality Checker</option><option value="custom:Trend Scout Agent" data-personality="1">📈 Trend Scout</option><option value="custom:Community Dost Agent" data-personality="1">💬 Community Dost</option>
 <option value="scene">Scene Agent</option><option value="editor">Editing Agent</option>
 <option value="upload_manager">Upload Manager Agent</option>
 </select>
@@ -2372,10 +2468,17 @@ const $=id=>document.getElementById(id);
 // --- Khud naye agents banao (localStorage) ---
 let customAgents={};
 try{customAgents=JSON.parse(localStorage.getItem('cloudAgents')||'{}');}catch(e){customAgents={};}
+// Team Personalities: ye teen hamesha team me rahenge (restart ke baad bhi)
+const PERSONALITY_DEFAULTS={
+ 'Quality Checker Agent':'Tum Quality Checker ho, sakht checker. Trending videos se compare karke kami pakdo aur pakka sudhaar batao. Catchphrase: Kami pakdi gayi!',
+ 'Trend Scout Agent':'Tum Trend Scout ho, tez scout. Internet search se aaj ka trend source ke saath lao aur channel ke liye idea do. Catchphrase: Trend mil gaya, Sir!',
+ 'Community Dost Agent':'Tum Community Dost ho, dostana dost. Comments ke jawab do aur best comment ko agle video ka idea banao. Catchphrase: Comment ka jawab ready, dost!'};
+Object.keys(PERSONALITY_DEFAULTS).forEach(n=>{if(!customAgents[n])customAgents[n]=PERSONALITY_DEFAULTS[n];});
 function refreshCustomAgents(){
  const sel=document.getElementById('agent');
  [...sel.querySelectorAll('option[data-custom]')].forEach(o=>o.remove());
  Object.keys(customAgents).forEach(name=>{
+  if(sel.querySelector('option[data-personality][value="custom:'+name+'"]'))return;
   const o=document.createElement('option');o.value='custom:'+name;
   o.textContent='⭐ '+name;o.dataset.custom='1';sel.appendChild(o);});
  const tl=document.getElementById('teamlist');
@@ -2530,6 +2633,9 @@ $('videostop').onclick=()=>{
 // --- Har agent ka bada alag face + baat ke hisab se reactions ---
 // Emoji ab chhota badge hai; asli pehchan face ke rang, baal aur accent se hai.
 const FACE_STYLES={
+ 'custom:Quality Checker Agent':{skin:'#e8b07d',hair:'#1f2937',accent:'#ef4444',hairStyle:'side'},
+ 'custom:Trend Scout Agent':{skin:'#ffcf9f',hair:'#9d174d',accent:'#14b8a6',hairStyle:'mohawk'},
+ 'custom:Community Dost Agent':{skin:'#ffd9bd',hair:'#4c1d95',accent:'#a855f7',hairStyle:'curly'},
  '':{skin:'#e8b07d',hair:'#17110c',accent:'#f5b301',hairStyle:'spiky'},
  maki:{skin:'#ffd9bd',hair:'#5b2a3a',accent:'#ff5c93',hairStyle:'long'},
  general:{skin:'#c98d5e',hair:'#101828',accent:'#57d9ff',hairStyle:'side'},
@@ -2544,7 +2650,7 @@ const FACE_STYLES={
  trading:{skin:'#a96f43',hair:'#050505',accent:'#16a34a',hairStyle:'side'},
  audience:{skin:'#f7cfa5',hair:'#8a4b16',accent:'#d6336c',hairStyle:'curly'},
  upload:{skin:'#d7a173',hair:'#263238',accent:'#0284c7',hairStyle:'spiky'},
- trend:{skin:'#ffcf9f',hair:'#9d174d',accent:'#f59e0b',hairStyle:'mohawk'},
+ trend:{skin:'#ffcf9f',hair:'#9d174d',accent:'#14b8a6',hairStyle:'mohawk'},
  scene:{skin:'#c58b5c',hair:'#1e3a5f',accent:'#06b6d4',hairStyle:'side'},
  upload_manager:{skin:'#eab98c',hair:'#312e81',accent:'#6366f1',hairStyle:'cap'}};
 const FACE_FALLBACKS=[
@@ -2638,6 +2744,7 @@ const _refreshCustom=refreshCustomAgents;
 refreshCustomAgents=function(){_refreshCustom();
  document.querySelectorAll('.tile[data-custom]').forEach(t=>t.remove());
  Object.keys(customAgents).forEach(name=>{
+  if(document.querySelector('.tile[data-personality][data-agent="custom:'+name+'"]'))return;
   const d=document.createElement('div');d.className='tile';d.dataset.custom='1';
   d.dataset.agent='custom:'+name;d.dataset.label=name;
   const meta=cloudAgentMeta[name]||{};
@@ -3073,6 +3180,67 @@ $('goroom').onclick=()=>mark('s4');
 </script></main></body></html>"""
 
 
+def personalities_page():
+    """Paancho personalities ka boot/intro screen (reel ke kaam ka)."""
+    cards = []
+    for i, p in enumerate(PERSONALITIES):
+        cards.append(
+            f'<section class="card" style="--c:{p["color"]};'
+            f'animation-delay:{i * 1.6:.1f}s">'
+            f'<div class="boot">{html_lib.escape(p["boot"])}</div>'
+            f'<div class="face">{p["emoji"]}</div>'
+            f'<h2>{html_lib.escape(p["name"])}</h2>'
+            f'<p class="role">{html_lib.escape(p["role_line"])}</p>'
+            f'<p class="catch">“{html_lib.escape(p["catchphrase"])}”</p>'
+            f'<p class="intro">{html_lib.escape(p["intro"])}</p></section>')
+    lines = json.dumps(
+        [{"name": p["name"], "intro": p["intro"],
+          "voice": AGENT_VOICES.get(p["agent"]) or
+          {"pitch": 0.8 + i * 0.18, "rate": 0.95 + i * 0.05,
+           "voice_index": i}}
+         for i, p in enumerate(PERSONALITIES)], ensure_ascii=False)
+    return """<!doctype html>
+<html lang="hi"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Team Personalities — Visal ki AI Team</title>
+<style>
+body{font-family:system-ui,sans-serif;margin:0;color:#f4f1ff;background:#070313;min-height:100vh}
+main{max-width:560px;margin:auto;padding:18px 14px 30px;text-align:center}
+h1{font-size:26px;margin:8px 0 2px}small{color:#c4b5fd}
+.card{border:2px solid var(--c);border-radius:24px;padding:22px 16px;margin:16px 0;
+background:radial-gradient(420px 220px at 50% 0%,color-mix(in srgb,var(--c) 32%,transparent),transparent 70%),#120a2e;
+box-shadow:0 0 26px color-mix(in srgb,var(--c) 45%,transparent);
+opacity:0;transform:translateY(18px) scale(.97);animation:boot .7s ease forwards}
+@keyframes boot{to{opacity:1;transform:none}}
+.boot{font-family:ui-monospace,monospace;letter-spacing:3px;font-weight:800;color:var(--c);font-size:15px}
+.face{font-size:76px;margin:8px 0 2px;filter:drop-shadow(0 0 18px var(--c))}
+.card h2{margin:2px 0;font-size:30px}.role{color:#c4b5fd;margin:2px 0}
+.catch{font-size:19px;font-weight:800;color:var(--c);margin:8px 0 2px}
+.intro{margin:2px 0;color:#e9e4ff}
+button{width:100%;padding:15px;border:0;border-radius:999px;font-size:17px;font-weight:800;
+color:#fff;background:linear-gradient(90deg,#db2777,#7c3aed,#0891b2);cursor:pointer}
+a{color:#f472b6}
+</style></head><body><main>
+<h1>✨ Team Personalities</h1>
+<small>Visal ki AI team — har member ka apna rang, boot line aur andaaz. Password nahi hai.</small>
+<p><button id="play" type="button">▶️ Intro Chalao (awaaz ke saath)</button></p>
+""" + "\n".join(cards) + """
+<p><small><a href="/room">👥 Team Room kholo</a> • <a href="/">☁️ Cloud AI chat</a></small></p>
+<script>
+const LINES=""" + lines + """;
+document.getElementById('play').onclick=()=>{
+ const cards=document.querySelectorAll('.card');
+ cards.forEach(c=>{c.style.animation='none';void c.offsetWidth;c.style.animation='';});
+ if(!('speechSynthesis' in window))return;
+ speechSynthesis.cancel();
+ LINES.forEach((l,i)=>{
+  const u=new SpeechSynthesisUtterance(l.intro);u.lang='hi-IN';
+  u.pitch=l.voice.pitch;u.rate=l.voice.rate;
+  setTimeout(()=>speechSynthesis.speak(u),i*2600);});
+};
+</script></main></body></html>"""
+
+
 class Handler(BaseHTTPRequestHandler):
     def _json(self, code, obj):
         body = json.dumps(obj, ensure_ascii=False).encode()
@@ -3145,6 +3313,8 @@ class Handler(BaseHTTPRequestHandler):
             self.send_header("Cache-Control", "no-store")
             self.end_headers()
             self.wfile.write(data)
+        elif parsed.path == "/api/personalities":
+            self._json(200, {"personalities": PERSONALITIES})
         elif parsed.path == "/api/agent-data":
             # Maki ke liye: ek agent ka data/memory/conversation.
             agent = urllib.parse.parse_qs(parsed.query).get(
@@ -3179,7 +3349,15 @@ class Handler(BaseHTTPRequestHandler):
                              "room_video": room_video_meta(),
                              "thumbnail_screen": "/room screen: Thumbnail agent ke 3 cover options bina link daale khud dikhte hain; POST /api/room-thumbnail/render ya chat me 'Thumbnail, cover banao'; polling GET /api/room-thumbnail/latest, file GET /api/room-thumbnail/file",
                              "room_thumbnail": room_thumbnail_meta(),
+                             "personalities": "/personalities (Maki gulabi, Adam neela ADAM ONLINE, Quality Checker laal, Trend Scout teal, Community Dost baingani — boot line, catchphrase, emotion wala aapas ka dialogue; API /api/personalities)",
                              "used_today": _state["count"], "daily_cap": DAILY_CAP})
+        elif self.path in ("/personalities", "/personalities.html"):
+            body = personalities_page().encode()
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
         elif self.path in ("/intro", "/intro.html", "/maya"):
             body = INTRO_PAGE.encode()
             self.send_response(200)
