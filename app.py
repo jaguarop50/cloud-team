@@ -63,20 +63,20 @@ AGENT_LABELS = {
 # Hindi voice ho tab bhi pitch/speed se farak sunega; zyada voices hon to page
 # agent ke hisaab se alag system voice bhi chun leta hai (voice_index).
 AGENT_VOICES = {
-    "maki":           {"pitch": 1.28, "rate": 0.97, "voice_index": 1},
-    "general":        {"pitch": 0.82, "rate": 0.94, "voice_index": 0},
+    "maki":           {"pitch": 1.20, "rate": 1.00, "voice_index": 1},
+    "general":        {"pitch": 0.80, "rate": 0.95, "voice_index": 0},
     "instagram":      {"pitch": 1.38, "rate": 1.09, "voice_index": 2},
     "youtube":        {"pitch": 1.04, "rate": 1.13, "voice_index": 3},
     "thumbnail":      {"pitch": 1.52, "rate": 1.04, "voice_index": 4},
     "story":          {"pitch": 0.94, "rate": 0.88, "voice_index": 5},
     "clipping":       {"pitch": 1.16, "rate": 1.19, "voice_index": 6},
-    "freelance":      {"pitch": 0.90, "rate": 1.00, "voice_index": 7},
+    "freelance":      {"pitch": 0.90, "rate": 1.01, "voice_index": 7},
     "trading":        {"pitch": 0.72, "rate": 0.91, "voice_index": 8},
     "audience":       {"pitch": 1.21, "rate": 1.02, "voice_index": 9},
     "upload":         {"pitch": 1.00, "rate": 0.85, "voice_index": 10},
-    "trend":          {"pitch": 1.44, "rate": 1.16, "voice_index": 11},
+    "trend":          {"pitch": 1.05, "rate": 1.08, "voice_index": 11},
     "scene":          {"pitch": 0.78, "rate": 0.82, "voice_index": 12},
-    "editor":         {"pitch": 1.11, "rate": 1.23, "voice_index": 13},
+    "editor":         {"pitch": 1.12, "rate": 1.15, "voice_index": 13},
     "upload_manager": {"pitch": 0.86, "rate": 0.90, "voice_index": 14},
     "jobs_scout":     {"pitch": 1.31, "rate": 0.99, "voice_index": 15},
 }
@@ -88,7 +88,9 @@ PERSONALITIES = [
     {"agent": "maki", "name": "Maki", "emoji": "🌸", "color": "#ff5c93",
      "boot": "MAKI ONLINE", "catchphrase": "Kaam ready, tension khatam!",
      "role_line": "Main Agent • pyaari aur smart, poori team ki boss",
-     "intro": "Main hoon Maki, team ki main boss. Adam, kahan ho? Aao, team ko introduce karo na!",
+     "intro": "Main hoon Maki, team ki main boss. Adam, kahan ho? Kahan gayab the? Team ko bulana padega, ya khud aaoge? Chalo, sabko introduce karo, jaldi!",
+     "voice": {"gender": "female", "pitch": 1.20, "rate": 1.00,
+               "label": "pyaari sweet ladki ki awaaz, halki daant wali"},
      "style": " PERSONALITY — MAKI: Tum pyaari, smart aur garam andaaz me "
               "bolti ho, jaise apna dost. Baat saaf aur chhoti rakho, "
               "Visal ko himmat do, lecture mat do. Kabhi-kabhi apni "
@@ -98,17 +100,33 @@ PERSONALITIES = [
     {"agent": "general", "name": "Adam", "emoji": "☁️", "color": "#38bdf8",
      "boot": "ADAM ONLINE", "catchphrase": "System ready hai, Sir.",
      "role_line": "System Controller • neela sci-fi andaaz, team chalata hai",
-     "intro": "Adam online, Maki. System ready hai, Sir. Aur Quality Checker, tum bhi aa jao, chhupna band karo.",
+     "intro": "Aa gaya Maki, gussa mat karo. Adam online. System ready hai, Sir. Video Editor, tum bhi aa jao, cut ready rakho.",
+     "voice": {"gender": "male", "pitch": 0.80, "rate": 0.95,
+               "label": "shaant gehri ladke ki awaaz"},
      "style": " PERSONALITY — ADAM: Tum system controller ho, neele sci-fi "
               "andaaz me crisp aur pakki baat bolo, jaise computer system "
               "report de raha ho. Update ki shuruaat kabhi-kabhi 'System "
               "ready hai, Sir' se karo. Faltu baat nahi, pehle result, "
               "phir agla step."},
+    {"agent": "editor", "name": "Video Editor", "emoji": "🎬",
+     "color": "#fb923c", "boot": "VIDEO EDITOR ONLINE",
+     "catchphrase": "Cut ready hai, Sir!",
+     "role_line": "Creative editor • hook, cut aur loop ka ustaad",
+     "intro": "Video Editor online! Cut ready hai, Sir. Quality "
+              "Checker bhai, ab tumhari baari — kami dhundho to sahi!",
+     "voice": {"gender": "male", "pitch": 1.12, "rate": 1.15,
+               "label": "creative tez ladke ki awaaz"},
+     "style": " PERSONALITY — VIDEO EDITOR: Tum creative aur tez "
+              "editor ho. Hook, cut, captions aur loop ki baat josh "
+              "se bolo. Kabhi-kabhi catchphrase bolo: 'Cut ready hai, "
+              "Sir!' Quality Checker se halki nok-jhok chalegi."},
     {"agent": "custom:Quality Checker Agent", "name": "Quality Checker",
      "emoji": "🔍", "color": "#ef4444", "boot": "QUALITY CHECKER ONLINE",
      "catchphrase": "Kami pakdi gayi!",
      "role_line": "Sakht checker • kami pakadna aur sudhaar batana kaam hai",
-     "intro": "Quality Checker online. Mujhe hamesha aakhir me hi kyun bulate ho? Khair, kami pakdi gayi — Trend Scout, tumhari baari.",
+     "intro": "Quality Checker online. Mujhe hamesha sabke baad hi kyun bulate ho? Khair... kami pakdi gayi. Trend Scout, tumhari baari hai.",
+     "voice": {"gender": "male", "pitch": 0.50, "rate": 0.90,
+               "label": "sabse gehri sakht ladke ki awaaz"},
      "style": " PERSONALITY — QUALITY CHECKER: Tum sakht aur seedha bolne "
               "wale checker ho. Pehle kami batao, phir uska sudhaar, bina "
               "ghumaye. Jhoothi tareef mat karo. Kabhi-kabhi catchphrase "
@@ -117,7 +135,9 @@ PERSONALITIES = [
      "emoji": "📈", "color": "#14b8a6", "boot": "TREND SCOUT ONLINE",
      "catchphrase": "Trend mil gaya, Sir!",
      "role_line": "Tez scout • aaj ka trend dhundh kar laata hai",
-     "intro": "Trend Scout online! Quality bhai, gussa chhodo, trend mil gaya Sir! Community Dost, tum kahan reh gaye?",
+     "intro": "Trend Scout online! Quality bhai, gussa chhodo, trend mil gaya, Sir! Community Dost, tum kahan reh gaye, dost?",
+     "voice": {"gender": "male", "pitch": 1.05, "rate": 1.08,
+               "label": "jawan joshili ladke ki awaaz"},
      "style": " PERSONALITY — TREND SCOUT: Tum tez aur joshile scout ho. "
               "Trend ki baat energy se batao: kya chal raha hai, kyun chal "
               "raha hai, hamare channel par kaise use hoga. Kabhi-kabhi "
@@ -127,7 +147,9 @@ PERSONALITIES = [
      "emoji": "💬", "color": "#a855f7", "boot": "COMMUNITY DOST ONLINE",
      "catchphrase": "Comment ka jawab ready, dost!",
      "role_line": "Dostana dost • comments ke jawab aur audience se dosti",
-     "intro": "Community Dost online. Main to kab se yahin tha, dost — koi bulaye tab na! Comment ka jawab ready hai.",
+     "intro": "Community Dost online. Main to kab se yahin tha, dost — koi bulaye tab na! Comment ka jawab ready hai, dost!",
+     "voice": {"gender": "male", "pitch": 0.90, "rate": 1.00,
+               "label": "dostana garam ladke ki awaaz"},
      "style": " PERSONALITY — COMMUNITY DOST: Tum dostana aur garam "
               "andaaz wale dost ho. Audience ko dost ki tarah jawab do, "
               "best comment ko agle video ka idea banao. Kabhi-kabhi "
@@ -754,7 +776,10 @@ def agent_data(agent):
         "label": AGENT_LABELS.get(
             agent, (created or {}).get("label")
             or agent.removeprefix("custom:") or "Agent"),
-        "voice": AGENT_VOICES.get(agent) or (created or {}).get("voice"),
+        "voice": {**(AGENT_VOICES.get(agent)
+                     or (created or {}).get("voice") or {}),
+                  **((personality_for(agent) or {}).get("voice") or {})}
+                 or None,
         "role": (created or {}).get("role", ""),
         "emoji": (created or {}).get("emoji", "")
         or (personality_for(agent) or {}).get("emoji", ""),
@@ -2107,8 +2132,22 @@ function flushUtterance(){const text=heardText();heardFinal='';heardInterim='';c
  Promise.resolve(sendMessage(text,true)).finally(()=>{sendingVoice=false;if(talkMode)scheduleRestart(700);});}
 function setStatus(t){vstatus.textContent=t;}
 // --- Har agent ki alag awaaz: pitch + speed (+ alag system voice agar mile) ---
-const AGENT_VOICES={maki:{pitch:1.28,rate:0.97,voice_index:1},general:{pitch:0.82,rate:0.94,voice_index:0},instagram:{pitch:1.38,rate:1.09,voice_index:2},youtube:{pitch:1.04,rate:1.13,voice_index:3},thumbnail:{pitch:1.52,rate:1.04,voice_index:4},story:{pitch:0.94,rate:0.88,voice_index:5},clipping:{pitch:1.16,rate:1.19,voice_index:6},freelance:{pitch:0.90,rate:1.00,voice_index:7},trading:{pitch:0.72,rate:0.91,voice_index:8},audience:{pitch:1.21,rate:1.02,voice_index:9},upload:{pitch:1.00,rate:0.85,voice_index:10},trend:{pitch:1.44,rate:1.16,voice_index:11},scene:{pitch:0.78,rate:0.82,voice_index:12},editor:{pitch:1.11,rate:1.23,voice_index:13},upload_manager:{pitch:0.86,rate:0.90,voice_index:14},jobs_scout:{pitch:1.31,rate:0.99,voice_index:15}};
+const AGENT_VOICES={maki:{pitch:1.20,rate:1.00,voice_index:1},general:{pitch:0.80,rate:0.95,voice_index:0},instagram:{pitch:1.38,rate:1.09,voice_index:2},youtube:{pitch:1.04,rate:1.13,voice_index:3},thumbnail:{pitch:1.52,rate:1.04,voice_index:4},story:{pitch:0.94,rate:0.88,voice_index:5},clipping:{pitch:1.16,rate:1.19,voice_index:6},freelance:{pitch:0.90,rate:1.01,voice_index:7},trading:{pitch:0.72,rate:0.91,voice_index:8},audience:{pitch:1.21,rate:1.02,voice_index:9},upload:{pitch:1.00,rate:0.85,voice_index:10},trend:{pitch:1.05,rate:1.08,voice_index:11},scene:{pitch:0.78,rate:0.82,voice_index:12},editor:{pitch:1.12,rate:1.15,voice_index:13},upload_manager:{pitch:0.86,rate:0.90,voice_index:14},jobs_scout:{pitch:1.31,rate:0.99,voice_index:15}};
+// Team Personalities ki pakki awaaz: Maki ladki ki sweet awaaz, baaki
+// chaaro ladke ki — Quality Checker sabse gehra/sakht. Device par sahi
+// gender wali Hindi/Indian voice mile to wahi, warna pitch se farak pakka.
+const PERSONALITY_VOICES={
+ maki:{gender:'female',pitch:1.20,rate:1.00,voice_index:0},
+ general:{gender:'male',pitch:0.80,rate:0.95,voice_index:0},
+ editor:{gender:'male',pitch:1.12,rate:1.15,voice_index:4},
+ 'custom:Quality Checker Agent':{gender:'male',pitch:0.50,rate:0.90,voice_index:1},
+ 'custom:Trend Scout Agent':{gender:'male',pitch:1.05,rate:1.08,voice_index:2},
+ trend:{gender:'male',pitch:1.05,rate:1.08,voice_index:2},
+ 'custom:Community Dost Agent':{gender:'male',pitch:0.90,rate:1.00,voice_index:3}};
+const FEMALE_VOICE=/female|woman|zira|aria|jenny|michelle|sara|priya|heera|kalpana|swara|neha|ananya|kavita|veena|lekha|sangeeta|google हिन्दी|google hindi/i;
+const MALE_VOICE=/\bmale\b|\bman\b|david|daniel|rishi|hemant|ravi|arjun|kabir|madhur|prabhat|james|christopher|eric|guy|ryan|george|thomas/i;
 function voiceProfile(agent){
+ if(PERSONALITY_VOICES[agent])return PERSONALITY_VOICES[agent];
  if(AGENT_VOICES[agent])return AGENT_VOICES[agent];
  const meta=cloudAgentMeta[String(agent||'').replace('custom:','')];
  if(meta&&meta.voice)return meta.voice;
@@ -2120,9 +2159,28 @@ function hindiVoices(){
  const hi=vs.filter(v=>(v.lang&&v.lang.toLowerCase().startsWith('hi'))||/hindi/i.test(v.name));
  return hi.length?hi:vs.filter(v=>v.lang&&v.lang.toLowerCase().endsWith('-in'));
 }
+function genderVoice(gender,idx){
+ // Pehle Hindi, phir Indian English, phir koi bhi — har tier me sahi
+ // gender (ladki/ladka) wali voice pehle; na mile to agla tier, aakhir
+ // me Hindi voice hi (pitch farak karega).
+ const vs=speechSynthesis.getVoices();if(!vs.length)return null;
+ const want=gender==='female'?FEMALE_VOICE:MALE_VOICE;
+ const notWant=gender==='female'?MALE_VOICE:FEMALE_VOICE;
+ const tiers=[
+  vs.filter(v=>(v.lang&&v.lang.toLowerCase().startsWith('hi'))||/hindi/i.test(v.name)),
+  vs.filter(v=>v.lang&&v.lang.toLowerCase().endsWith('-in')),
+  vs];
+ for(const tier of tiers){
+  const hit=tier.filter(v=>want.test(v.name)&&!notWant.test(v.name));
+  if(hit.length)return hit[(idx||0)%hit.length];}
+ const hi=hindiVoices();
+ return hi.length?hi[(idx||0)%hi.length]:vs[0];
+}
 function hindiVoice(agent){
+ const vp=voiceProfile(agent);
+ if(vp.gender)return genderVoice(vp.gender,vp.voice_index);
  const vs=hindiVoices();if(!vs.length)return null;
- return vs[voiceProfile(agent).voice_index%vs.length];
+ return vs[vp.voice_index%vs.length];
 }
 if('speechSynthesis' in window)speechSynthesis.onvoiceschanged=()=>{};
 function speak(text,done,agent){
@@ -2394,7 +2452,7 @@ textarea{width:100%;box-sizing:border-box;padding:11px;border-radius:14px;font-s
 <div class="tile" data-agent="thumbnail" data-label="Thumbnail Agent"><span class="mic-ico">🎤</span><div class="avatar">🖼️</div><div class="tile-name">Thumbnail Agent</div><div class="tile-role">Cover • bada text • screen par dikhata hai</div><span class="tile-status" id="st-thumbnail">🟢 Ready</span></div>
 <div class="tile" data-agent="story" data-label="Story Agent"><span class="mic-ico">🎤</span><div class="avatar">📖</div><div class="tile-name">Story Agent</div><div class="tile-role">Kahani • script • hook</div><span class="tile-status" id="st-story">🟢 Ready</span></div>
 <div class="tile" data-agent="scene" data-label="Scene Agent"><span class="mic-ico">🎤</span><div class="avatar">🎭</div><div class="tile-name">Scene Agent</div><div class="tile-role">Scene • camera • on-screen text</div><span class="tile-status" id="st-scene">🟢 Ready</span></div>
-<div class="tile" data-agent="editor" data-label="Editor Agent"><span class="mic-ico">🎤</span><div class="avatar">✂️</div><div class="tile-name">Editor Agent</div><div class="tile-role">Editing • hook • loop • video banata hai</div><span class="tile-status" id="st-editor">🟢 Ready</span></div>
+<div class="tile" data-agent="editor" data-label="Video Editor" data-personality="1" style="border-color:#fb923c;box-shadow:0 0 18px #fb923c66"><span class="mic-ico">🎤</span><div class="avatar">🎬</div><div class="tile-name">Video Editor</div><div class="tile-role">🎬 VIDEO EDITOR ONLINE • “Cut ready hai, Sir!”</div><span class="tile-status" id="st-editor">🟢 Ready</span></div>
 <div class="tile" data-agent="clipping" data-label="Clipping Agent"><span class="mic-ico">🎤</span><div class="avatar">🎞️</div><div class="tile-name">Clipping Agent</div><div class="tile-role">Campaign • rules • submit</div><span class="tile-status" id="st-clipping">🟢 Ready</span></div>
 <div class="tile" data-agent="freelance" data-label="Freelance Agent"><span class="mic-ico">🎤</span><div class="avatar">💼</div><div class="tile-name">Freelance Agent</div><div class="tile-role">Proposal • gig • client</div><span class="tile-status" id="st-freelance">🟢 Ready</span></div>
 <div class="tile" data-agent="jobs_scout" data-label="Jobs Scout Agent"><span class="mic-ico">🎤</span><div class="avatar">🔎</div><div class="tile-name">Jobs Scout Agent</div><div class="tile-role">Freelance jobs • scam check • source ke saath</div><span class="tile-status" id="st-jobs_scout">🟢 Ready</span></div>
@@ -2804,8 +2862,22 @@ function flushUtterance(){
  Promise.resolve(sendAgent(text)).finally(()=>{sendingVoice=false;
   if(talkMode)scheduleRestart(700);});}
 // --- Har agent ki alag awaaz: pitch + speed (+ alag system voice agar mile) ---
-const AGENT_VOICES={maki:{pitch:1.28,rate:0.97,voice_index:1},general:{pitch:0.82,rate:0.94,voice_index:0},instagram:{pitch:1.38,rate:1.09,voice_index:2},youtube:{pitch:1.04,rate:1.13,voice_index:3},thumbnail:{pitch:1.52,rate:1.04,voice_index:4},story:{pitch:0.94,rate:0.88,voice_index:5},clipping:{pitch:1.16,rate:1.19,voice_index:6},freelance:{pitch:0.90,rate:1.00,voice_index:7},trading:{pitch:0.72,rate:0.91,voice_index:8},audience:{pitch:1.21,rate:1.02,voice_index:9},upload:{pitch:1.00,rate:0.85,voice_index:10},trend:{pitch:1.44,rate:1.16,voice_index:11},scene:{pitch:0.78,rate:0.82,voice_index:12},editor:{pitch:1.11,rate:1.23,voice_index:13},upload_manager:{pitch:0.86,rate:0.90,voice_index:14},jobs_scout:{pitch:1.31,rate:0.99,voice_index:15}};
+const AGENT_VOICES={maki:{pitch:1.20,rate:1.00,voice_index:1},general:{pitch:0.80,rate:0.95,voice_index:0},instagram:{pitch:1.38,rate:1.09,voice_index:2},youtube:{pitch:1.04,rate:1.13,voice_index:3},thumbnail:{pitch:1.52,rate:1.04,voice_index:4},story:{pitch:0.94,rate:0.88,voice_index:5},clipping:{pitch:1.16,rate:1.19,voice_index:6},freelance:{pitch:0.90,rate:1.01,voice_index:7},trading:{pitch:0.72,rate:0.91,voice_index:8},audience:{pitch:1.21,rate:1.02,voice_index:9},upload:{pitch:1.00,rate:0.85,voice_index:10},trend:{pitch:1.05,rate:1.08,voice_index:11},scene:{pitch:0.78,rate:0.82,voice_index:12},editor:{pitch:1.12,rate:1.15,voice_index:13},upload_manager:{pitch:0.86,rate:0.90,voice_index:14},jobs_scout:{pitch:1.31,rate:0.99,voice_index:15}};
+// Team Personalities ki pakki awaaz: Maki ladki ki sweet awaaz, baaki
+// chaaro ladke ki — Quality Checker sabse gehra/sakht. Device par sahi
+// gender wali Hindi/Indian voice mile to wahi, warna pitch se farak pakka.
+const PERSONALITY_VOICES={
+ maki:{gender:'female',pitch:1.20,rate:1.00,voice_index:0},
+ general:{gender:'male',pitch:0.80,rate:0.95,voice_index:0},
+ editor:{gender:'male',pitch:1.12,rate:1.15,voice_index:4},
+ 'custom:Quality Checker Agent':{gender:'male',pitch:0.50,rate:0.90,voice_index:1},
+ 'custom:Trend Scout Agent':{gender:'male',pitch:1.05,rate:1.08,voice_index:2},
+ trend:{gender:'male',pitch:1.05,rate:1.08,voice_index:2},
+ 'custom:Community Dost Agent':{gender:'male',pitch:0.90,rate:1.00,voice_index:3}};
+const FEMALE_VOICE=/female|woman|zira|aria|jenny|michelle|sara|priya|heera|kalpana|swara|neha|ananya|kavita|veena|lekha|sangeeta|google हिन्दी|google hindi/i;
+const MALE_VOICE=/\bmale\b|\bman\b|david|daniel|rishi|hemant|ravi|arjun|kabir|madhur|prabhat|james|christopher|eric|guy|ryan|george|thomas/i;
 function voiceProfile(agent){
+ if(PERSONALITY_VOICES[agent])return PERSONALITY_VOICES[agent];
  if(AGENT_VOICES[agent])return AGENT_VOICES[agent];
  const meta=cloudAgentMeta[String(agent||'').replace('custom:','')];
  if(meta&&meta.voice)return meta.voice;
@@ -2817,9 +2889,28 @@ function hindiVoices(){
  const hi=vs.filter(v=>(v.lang&&v.lang.toLowerCase().startsWith('hi'))||/hindi/i.test(v.name));
  return hi.length?hi:vs.filter(v=>v.lang&&v.lang.toLowerCase().endsWith('-in'));
 }
+function genderVoice(gender,idx){
+ // Pehle Hindi, phir Indian English, phir koi bhi — har tier me sahi
+ // gender (ladki/ladka) wali voice pehle; na mile to agla tier, aakhir
+ // me Hindi voice hi (pitch farak karega).
+ const vs=speechSynthesis.getVoices();if(!vs.length)return null;
+ const want=gender==='female'?FEMALE_VOICE:MALE_VOICE;
+ const notWant=gender==='female'?MALE_VOICE:FEMALE_VOICE;
+ const tiers=[
+  vs.filter(v=>(v.lang&&v.lang.toLowerCase().startsWith('hi'))||/hindi/i.test(v.name)),
+  vs.filter(v=>v.lang&&v.lang.toLowerCase().endsWith('-in')),
+  vs];
+ for(const tier of tiers){
+  const hit=tier.filter(v=>want.test(v.name)&&!notWant.test(v.name));
+  if(hit.length)return hit[(idx||0)%hit.length];}
+ const hi=hindiVoices();
+ return hi.length?hi[(idx||0)%hi.length]:vs[0];
+}
 function hindiVoice(agent){
+ const vp=voiceProfile(agent);
+ if(vp.gender)return genderVoice(vp.gender,vp.voice_index);
  const vs=hindiVoices();if(!vs.length)return null;
- return vs[voiceProfile(agent).voice_index%vs.length];
+ return vs[vp.voice_index%vs.length];
 }
 if('speechSynthesis' in window)speechSynthesis.onvoiceschanged=()=>{};
 function speak(text,agent,done){
@@ -3181,65 +3272,228 @@ $('goroom').onclick=()=>mark('s4');
 
 
 def personalities_page():
-    """Paancho personalities ka boot/intro screen (reel ke kaam ka)."""
-    cards = []
+    """Team personalities ka dramatic boot/intro screen (reel ke kaam ka).
+
+    Screen poori kaali, phir ek-ek personality glow/particles ke saath
+    zoom-in hoti hai: Maki, Adam, Video Editor, Quality Checker,
+    Trend Scout, Community Dost. Naam bade aksharon me, boot line
+    typewriter style, bolte time waveform. Naam/voice abhi demo hai —
+    final Visal voice sunkar decide karega.
+    """
+    chips = []
     for i, p in enumerate(PERSONALITIES):
-        cards.append(
-            f'<section class="card" style="--c:{p["color"]};'
-            f'animation-delay:{i * 1.6:.1f}s">'
-            f'<div class="boot">{html_lib.escape(p["boot"])}</div>'
-            f'<div class="face">{p["emoji"]}</div>'
-            f'<h2>{html_lib.escape(p["name"])}</h2>'
-            f'<p class="role">{html_lib.escape(p["role_line"])}</p>'
-            f'<p class="catch">“{html_lib.escape(p["catchphrase"])}”</p>'
-            f'<p class="intro">{html_lib.escape(p["intro"])}</p></section>')
+        chips.append(
+            f'<button type="button" class="chip" data-i="{i}" '
+            f'style="--c:{p["color"]}">'
+            f'<span class="chip-face">{p["emoji"]}</span>'
+            f'<span class="chip-name">{html_lib.escape(p["name"])}</span>'
+            f'<span class="chip-boot">{html_lib.escape(p["boot"])}</span>'
+            f'<span class="chip-voice">Demo voice: '
+            f'{html_lib.escape(p["voice"]["label"])}</span></button>')
     lines = json.dumps(
-        [{"name": p["name"], "intro": p["intro"],
-          "voice": AGENT_VOICES.get(p["agent"]) or
-          {"pitch": 0.8 + i * 0.18, "rate": 0.95 + i * 0.05,
-           "voice_index": i}}
-         for i, p in enumerate(PERSONALITIES)], ensure_ascii=False)
+        [{"name": p["name"], "emoji": p["emoji"], "color": p["color"],
+          "boot": p["boot"], "role": p["role_line"],
+          "catch": p["catchphrase"], "intro": p["intro"],
+          "voice": p["voice"]} for p in PERSONALITIES],
+        ensure_ascii=False)
     return """<!doctype html>
 <html lang="hi"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Team Personalities — Visal ki AI Team</title>
 <style>
-body{font-family:system-ui,sans-serif;margin:0;color:#f4f1ff;background:#070313;min-height:100vh}
-main{max-width:560px;margin:auto;padding:18px 14px 30px;text-align:center}
-h1{font-size:26px;margin:8px 0 2px}small{color:#c4b5fd}
-.card{border:2px solid var(--c);border-radius:24px;padding:22px 16px;margin:16px 0;
-background:radial-gradient(420px 220px at 50% 0%,color-mix(in srgb,var(--c) 32%,transparent),transparent 70%),#120a2e;
-box-shadow:0 0 26px color-mix(in srgb,var(--c) 45%,transparent);
-opacity:0;transform:translateY(18px) scale(.97);animation:boot .7s ease forwards}
-@keyframes boot{to{opacity:1;transform:none}}
-.boot{font-family:ui-monospace,monospace;letter-spacing:3px;font-weight:800;color:var(--c);font-size:15px}
-.face{font-size:76px;margin:8px 0 2px;filter:drop-shadow(0 0 18px var(--c))}
-.card h2{margin:2px 0;font-size:30px}.role{color:#c4b5fd;margin:2px 0}
-.catch{font-size:19px;font-weight:800;color:var(--c);margin:8px 0 2px}
-.intro{margin:2px 0;color:#e9e4ff}
-button{width:100%;padding:15px;border:0;border-radius:999px;font-size:17px;font-weight:800;
-color:#fff;background:linear-gradient(90deg,#db2777,#7c3aed,#0891b2);cursor:pointer}
+*{box-sizing:border-box}
+body{font-family:system-ui,sans-serif;margin:0;color:#fff;background:#000;min-height:100vh;overflow-x:hidden}
+main{max-width:560px;margin:auto;padding:14px 14px 28px;text-align:center}
+h1{font-size:15px;letter-spacing:4px;margin:6px 0 2px;color:#d6ccff}
+small{color:#9d94c7}
+#stage{position:relative;border-radius:28px;min-height:64vh;margin:14px 0;
+display:flex;flex-direction:column;align-items:center;justify-content:center;
+padding:30px 18px;overflow:hidden;background:#000;
+border:1px solid #221a45;transition:opacity .35s ease}
+#stage.black{opacity:0}
+#glow{position:absolute;inset:-30%;pointer-events:none;opacity:.55;
+background:radial-gradient(circle at 50% 42%,var(--c,#7c3aed) 0%,transparent 55%);
+filter:blur(46px);transition:background .5s}
+.particle{position:absolute;border-radius:50%;background:var(--c,#fff);
+opacity:0;pointer-events:none;animation:rise linear infinite}
+@keyframes rise{0%{transform:translateY(24px) scale(.6);opacity:0}
+25%{opacity:.9}100%{transform:translateY(-46vh) scale(1.15);opacity:0}}
+#ringwrap{position:relative;width:196px;height:196px;margin:6px 0 4px}
+#ring{position:absolute;inset:0;border-radius:50%;
+background:conic-gradient(from 0deg,transparent 0 12%,var(--c) 32%,#fff 50%,var(--c) 68%,transparent 88% 100%);
+animation:spin 3.2s linear infinite;
+-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 7px),#000 calc(100% - 6px));
+mask:radial-gradient(farthest-side,transparent calc(100% - 7px),#000 calc(100% - 6px));
+filter:drop-shadow(0 0 22px var(--c))}
+#ring2{position:absolute;inset:14px;border-radius:50%;border:2px dashed var(--c);
+opacity:.55;animation:spinr 9s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes spinr{to{transform:rotate(-360deg)}}
+#face{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+font-size:96px;filter:drop-shadow(0 0 26px var(--c))}
+#stage.enter #ringwrap{animation:zoomin .75s cubic-bezier(.2,1.6,.35,1) both}
+#stage.enter #pname{animation:slam .6s .18s cubic-bezier(.2,1.8,.35,1) both}
+#stage.enter #prole,#stage.enter #pcatch{animation:fadeup .55s .45s ease both}
+@keyframes zoomin{0%{transform:scale(.25) translateY(70px);opacity:0}
+60%{opacity:1}100%{transform:scale(1) translateY(0);opacity:1}}
+@keyframes slam{0%{transform:scale(2.4);opacity:0;letter-spacing:26px}
+100%{transform:scale(1);opacity:1;letter-spacing:5px}}
+@keyframes fadeup{from{transform:translateY(16px);opacity:0}to{transform:none;opacity:1}}
+#boot{font-family:ui-monospace,monospace;letter-spacing:4px;font-weight:800;
+color:var(--c);font-size:16px;min-height:22px;text-shadow:0 0 14px var(--c)}
+#boot::after{content:"▌";animation:blink .7s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+#pname{margin:4px 0 2px;font-size:clamp(34px,10vw,52px);font-weight:900;
+text-transform:uppercase;letter-spacing:5px;line-height:1.05;
+text-shadow:0 0 26px var(--c),0 2px 0 #000}
+#prole{color:#cfc6ff;margin:2px 0;font-size:15px}
+#pcatch{font-size:20px;font-weight:800;color:var(--c);margin:6px 0 2px;
+text-shadow:0 0 16px var(--c)}
+#wave{display:flex;gap:4px;align-items:center;height:44px;margin:10px 0 2px}
+#wave i{width:5px;height:8px;border-radius:99px;background:var(--c);
+box-shadow:0 0 10px var(--c);transition:height .15s}
+#wave.speaking i{animation:bar .55s ease-in-out infinite alternate}
+@keyframes bar{from{height:7px}to{height:42px}}
+#subtitle{margin:4px 6px 0;color:#efeaff;font-size:17px;line-height:1.45;min-height:50px}
+#play{width:100%;padding:16px;border:0;border-radius:999px;font-size:18px;font-weight:900;
+color:#fff;background:linear-gradient(90deg,#db2777,#7c3aed,#0891b2);cursor:pointer;
+box-shadow:0 0 26px #7c3aed88}
+#stop{width:100%;padding:11px;margin-top:9px;border:1px solid #4c3d99;border-radius:999px;
+font-size:15px;font-weight:700;color:#d6ccff;background:#120a2e;cursor:pointer;display:none}
+#chips{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin:16px 0 4px}
+.chip{border:2px solid #2b2160;border-radius:18px;padding:12px 6px;background:#070313;
+color:#fff;cursor:pointer;opacity:.45;transition:all .35s;font-family:inherit}
+.chip .chip-face{display:block;font-size:34px;filter:drop-shadow(0 0 10px var(--c))}
+.chip-name{display:block;font-weight:800;font-size:13px;margin:3px 0 1px}
+.chip-boot{display:block;font-family:ui-monospace,monospace;font-size:8.5px;
+letter-spacing:1px;color:var(--c);font-weight:700}
+.chip-voice{display:block;font-size:10px;color:#9d94c7;margin-top:4px;line-height:1.3}
+.chip.active{opacity:1;border-color:var(--c);transform:scale(1.05);
+box-shadow:0 0 22px var(--c)}
+.chip.done{opacity:.95;border-color:var(--c)}
 a{color:#f472b6}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important;animation-iteration-count:1!important}}
 </style></head><body><main>
-<h1>✨ Team Personalities</h1>
-<small>Visal ki AI team — har member ka apna rang, boot line aur andaaz. Password nahi hai.</small>
-<p><button id="play" type="button">▶️ Intro Chalao (awaaz ke saath)</button></p>
-""" + "\n".join(cards) + """
-<p><small><a href="/room">👥 Team Room kholo</a> • <a href="/">☁️ Cloud AI chat</a></small></p>
+<h1>✨ VISAL KI AI TEAM ✨</h1>
+<small>Har member ka apna rang, boot line aur andaaz. Naam aur voice abhi demo hai — final Visal decide karega. Password nahi hai.</small>
+<section id="stage" style="--c:#7c3aed">
+<div id="glow"></div>
+<div id="boot">SYSTEM BOOT...</div>
+<div id="ringwrap"><div id="ring"></div><div id="ring2"></div><div id="face">☁️</div></div>
+<h2 id="pname">AI TEAM</h2>
+<p id="prole">Intro chalao, ek-ek karke sab aayenge</p>
+<p id="pcatch"></p>
+<div id="wave"></div>
+<p id="subtitle"></p>
+</section>
+<button id="play" type="button">▶️ Intro Chalao (awaaz ke saath)</button>
+<button id="stop" type="button">⏹️ Roko</button>
+<div id="chips">
+""" + "\n".join(chips) + """
+</div>
+<p><small>Kisi card par tap karo, sirf wahi personality bolegi.<br>
+<a href="/room">👥 Team Room kholo</a> • <a href="/">☁️ Cloud AI chat</a></small></p>
 <script>
 const LINES=""" + lines + """;
-document.getElementById('play').onclick=()=>{
- const cards=document.querySelectorAll('.card');
- cards.forEach(c=>{c.style.animation='none';void c.offsetWidth;c.style.animation='';});
- if(!('speechSynthesis' in window))return;
- speechSynthesis.cancel();
- LINES.forEach((l,i)=>{
-  const u=new SpeechSynthesisUtterance(l.intro);u.lang='hi-IN';
-  u.pitch=l.voice.pitch;u.rate=l.voice.rate;
-  setTimeout(()=>speechSynthesis.speak(u),i*2600);});
-};
+const $=id=>document.getElementById(id);
+const stage=$('stage'),wave=$('wave');
+for(let i=0;i<24;i++){const b=document.createElement('i');
+ b.style.animationDelay=(i%8)*0.07+'s';wave.appendChild(b);}
+for(let i=0;i<26;i++){const p=document.createElement('span');
+ p.className='particle';const sz=3+Math.random()*5;
+ p.style.width=p.style.height=sz+'px';
+ p.style.left=(Math.random()*96)+'%';p.style.bottom=(Math.random()*30)+'%';
+ p.style.animationDuration=(2.6+Math.random()*3.4)+'s';
+ p.style.animationDelay=(Math.random()*3)+'s';stage.appendChild(p);}
+// Ladki ki awaaz ladki ki, ladke ki ladke ki: device ki Hindi/Indian
+// voices me sahi gender wali chuno, na mile to pitch se farak pakka.
+const FEMALE_VOICE=/female|woman|zira|aria|jenny|michelle|sara|priya|heera|kalpana|swara|neha|ananya|kavita|veena|lekha|sangeeta|google हिन्दी|google hindi/i;
+const MALE_VOICE=/\\bmale\\b|\\bman\\b|david|daniel|rishi|hemant|ravi|arjun|kabir|madhur|prabhat|james|christopher|eric|guy|ryan|george|thomas/i;
+function genderVoice(gender,idx){
+ if(!('speechSynthesis' in window))return null;
+ const vs=speechSynthesis.getVoices();if(!vs.length)return null;
+ const want=gender==='female'?FEMALE_VOICE:MALE_VOICE;
+ const notWant=gender==='female'?MALE_VOICE:FEMALE_VOICE;
+ const tiers=[
+  vs.filter(v=>(v.lang&&v.lang.toLowerCase().startsWith('hi'))||/hindi/i.test(v.name)),
+  vs.filter(v=>v.lang&&v.lang.toLowerCase().endsWith('-in')),vs];
+ for(const tier of tiers){
+  const hit=tier.filter(v=>want.test(v.name)&&!notWant.test(v.name));
+  if(hit.length)return hit[(idx||0)%hit.length];}
+ const hi=tiers[0].length?tiers[0]:tiers[1];
+ return hi.length?hi[(idx||0)%hi.length]:vs[0];
+}
+if('speechSynthesis' in window)speechSynthesis.onvoiceschanged=()=>{};
+let playing=false,timers=[];
+function later(fn,ms){timers.push(setTimeout(fn,ms));}
+function stopAll(){
+ playing=false;timers.forEach(clearTimeout);timers=[];
+ if('speechSynthesis' in window)speechSynthesis.cancel();
+ wave.classList.remove('speaking');stage.classList.remove('black');
+ $('stop').style.display='none';$('play').textContent='▶️ Intro Chalao (awaaz ke saath)';}
+function typeBoot(text,done){
+ const el=$('boot');el.textContent='';let i=0;
+ const tick=()=>{if(!playing)return;
+  el.textContent=text.slice(0,++i);
+  if(i<text.length)later(tick,46);else if(done)later(done,260);};
+ tick();}
+function show(i,done){
+ const l=LINES[i];
+ stage.classList.add('black');           // pehle poori kaali screen
+ later(()=>{
+  if(!playing)return;
+  stage.style.setProperty('--c',l.color);
+  $('face').textContent=l.emoji;
+  $('pname').textContent=l.name;
+  $('prole').textContent=l.role;
+  $('pcatch').textContent='“'+l.catch+'”';
+  $('subtitle').textContent='';
+  document.querySelectorAll('.chip').forEach((c,j)=>{
+   c.classList.toggle('active',j===i);});
+  stage.classList.remove('black','enter');void stage.offsetWidth;
+  stage.classList.add('enter');            // glow ke saath zoom-in entry
+  typeBoot(l.boot,()=>{
+   $('subtitle').textContent=l.intro;
+   if(!('speechSynthesis' in window)){later(done,3200);return;}
+   const u=new SpeechSynthesisUtterance(l.intro);u.lang='hi-IN';
+   const v=genderVoice(l.voice.gender,i);if(v)u.voice=v;
+   u.pitch=l.voice.pitch;u.rate=l.voice.rate;
+   let ended=false;const fin=()=>{if(ended||!playing)return;ended=true;
+    wave.classList.remove('speaking');
+    document.querySelectorAll('.chip')[i].classList.add('done');
+    later(done,650);};
+   u.onend=u.onerror=fin;
+   wave.classList.add('speaking');
+   try{speechSynthesis.resume();}catch(e){}
+   speechSynthesis.speak(u);
+   later(fin,Math.min(26000,5000+l.intro.length*130)); // watchdog
+  });
+ },420);}
+function playFrom(i){
+ stopAll();playing=true;
+ $('stop').style.display='block';$('play').textContent='🔁 Intro Phir Se Chalao';
+ document.querySelectorAll('.chip').forEach(c=>c.classList.remove('done','active'));
+ const step=j=>{
+  if(!playing)return;
+  if(j>=LINES.length){
+   stage.style.setProperty('--c','#facc15');
+   $('boot').textContent='ALL SYSTEMS ONLINE';
+   $('face').textContent='🏆';$('pname').textContent='TEAM READY!';
+   $('prole').textContent='Maki • Adam • Video Editor • Quality Checker • Trend Scout • Community Dost';
+   $('pcatch').textContent='“Kaam ready, tension khatam!”';
+   $('subtitle').textContent='Visal ki AI team hazir hai, Sir!';
+   stage.classList.remove('enter');void stage.offsetWidth;
+   stage.classList.add('enter');
+   playing=false;$('stop').style.display='none';return;}
+  show(j,()=>step(j+1));};
+ step(i);}
+$('play').onclick=()=>playFrom(0);
+$('stop').onclick=stopAll;
+document.querySelectorAll('.chip').forEach(c=>{
+ c.onclick=()=>{const i=+c.dataset.i;stopAll();playing=true;
+  $('stop').style.display='block';
+  show(i,()=>{playing=false;$('stop').style.display='none';});};});
 </script></main></body></html>"""
-
 
 class Handler(BaseHTTPRequestHandler):
     def _json(self, code, obj):

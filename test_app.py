@@ -1177,7 +1177,7 @@ class RoomFaceReactionTests(unittest.TestCase):
             self.assertIn(style, page)
         # Naam tile par pehle ki tarah saaf dikhta hai
         for name in ("Visal", "Maki", "Adam", "Instagram Agent",
-                     "YouTube Agent", "Thumbnail Agent", "Editor Agent"):
+                     "YouTube Agent", "Thumbnail Agent", "Video Editor"):
             self.assertIn(">" + name + "<", page)
         # Adam ke banaye custom agent ko bhi face milta hai
         self.assertIn("buildFace(d); // Adam ke banaye agent", page)
@@ -1562,10 +1562,11 @@ class CustomAgentTileSyncTests(unittest.TestCase):
 class PersonalityTests(unittest.TestCase):
     def test_paancho_personalities_rang_boot_catchphrase(self):
         names = [p["name"] for p in app.PERSONALITIES]
-        self.assertEqual(names, ["Maki", "Adam", "Quality Checker",
-                                 "Trend Scout", "Community Dost"])
+        self.assertEqual(names, ["Maki", "Adam", "Video Editor",
+                                 "Quality Checker", "Trend Scout",
+                                 "Community Dost"])
         colors = [p["color"] for p in app.PERSONALITIES]
-        self.assertEqual(len(set(colors)), 5)
+        self.assertEqual(len(set(colors)), 6)
         for p in app.PERSONALITIES:
             self.assertIn("ONLINE", p["boot"])
             self.assertTrue(p["catchphrase"])
@@ -1582,7 +1583,8 @@ class PersonalityTests(unittest.TestCase):
         intros = " ".join(p["intro"] for p in app.PERSONALITIES)
         # Ek doosre ko bulana + shikayat, apne shabdon me
         self.assertIn("Adam, kahan ho?", intros)
-        self.assertIn("aakhir me hi kyun bulate ho", intros)
+        self.assertIn("sabke baad hi kyun bulate ho", intros)
+        self.assertIn("Video Editor, tum bhi aa jao", intros)
         self.assertIn("koi bulaye tab na", intros)
         self.assertIn("taang kheenchna", app.EMOTION_RULE)
         self.assertIn("shikayat", app.EMOTION_RULE)
@@ -1590,8 +1592,8 @@ class PersonalityTests(unittest.TestCase):
     def test_personalities_page_room_tiles_aur_api(self):
         page = app.personalities_page()
         for boot in ("MAKI ONLINE", "ADAM ONLINE",
-                     "QUALITY CHECKER ONLINE", "TREND SCOUT ONLINE",
-                     "COMMUNITY DOST ONLINE"):
+                     "VIDEO EDITOR ONLINE", "QUALITY CHECKER ONLINE",
+                     "TREND SCOUT ONLINE", "COMMUNITY DOST ONLINE"):
             self.assertIn(boot, page)
         self.assertIn("Intro Chalao", page)
         room = app.ROOM_PAGE
@@ -1601,3 +1603,38 @@ class PersonalityTests(unittest.TestCase):
         self.assertIn("PERSONALITY_DEFAULTS", room)
         data = app.agent_data("custom:Trend Scout Agent")
         self.assertEqual(data["personality"]["name"], "Trend Scout")
+
+    def test_demo_voices_ladka_ladki_aur_pitch(self):
+        by_name = {p["name"]: p["voice"] for p in app.PERSONALITIES}
+        # Maki ladki ki sweet awaaz, baaki sab ladke ki
+        self.assertEqual(by_name["Maki"]["gender"], "female")
+        for name in ("Adam", "Video Editor", "Quality Checker",
+                     "Trend Scout", "Community Dost"):
+            self.assertEqual(by_name[name]["gender"], "male", name)
+        # Quality Checker sabse gehra, Maki sweet unchi, Editor tez
+        self.assertLess(by_name["Quality Checker"]["pitch"], 0.6)
+        self.assertGreater(by_name["Maki"]["pitch"], 1.1)
+        self.assertGreater(by_name["Video Editor"]["rate"], 1.1)
+        self.assertGreater(by_name["Trend Scout"]["rate"], 1.0)
+        # Room/home sync: PERSONALITY_VOICES dono page par
+        for page in (app.PAGE, app.ROOM_PAGE):
+            self.assertIn("PERSONALITY_VOICES", page)
+            self.assertIn("genderVoice", page)
+            self.assertIn("editor:{gender:'male',pitch:1.12", page)
+        # agent_data me bhi personality voice mile
+        v = app.agent_data("custom:Quality Checker Agent")["voice"]
+        self.assertEqual(v["pitch"], 0.50)
+        self.assertEqual(app.agent_data("editor")["voice"]["gender"],
+                         "male")
+
+    def test_intro_black_screen_animation(self):
+        page = app.personalities_page()
+        for marker in ("stage.classList.add('black')", "particle",
+                       "typeBoot", "wave", "zoomin", "slam",
+                       "genderVoice", "TEAM READY", "Demo voice"):
+            self.assertIn(marker, page)
+        # Sequence order page ke data me sahi hai
+        order = [page.index(n) for n in
+                 ("Maki", "Adam", "Video Editor", "Quality Checker",
+                  "Trend Scout", "Community Dost")]
+        self.assertEqual(order, sorted(order))
