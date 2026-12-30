@@ -1564,9 +1564,9 @@ class PersonalityTests(unittest.TestCase):
         names = [p["name"] for p in app.PERSONALITIES]
         self.assertEqual(names, ["Maki", "Adam", "Video Editor",
                                  "Quality Checker", "Trend Scout",
-                                 "Community Dost"])
+                                 "Community Dost", "Ayanokoji"])
         colors = [p["color"] for p in app.PERSONALITIES]
-        self.assertEqual(len(set(colors)), 6)
+        self.assertEqual(len(set(colors)), 7)
         for p in app.PERSONALITIES:
             self.assertIn("ONLINE", p["boot"])
             self.assertTrue(p["catchphrase"])
@@ -1586,6 +1586,11 @@ class PersonalityTests(unittest.TestCase):
         self.assertIn("sabke baad hi kyun bulate ho", intros)
         self.assertIn("Video Editor, tum bhi aa jao", intros)
         self.assertIn("koi bulaye tab na", intros)
+        # Ayanokoji sabse aakhir me, sab observe karke shaant line
+        self.assertIn("Ayanokoji, tum to shuru se sab dekh rahe the",
+                      intros)
+        self.assertIn("Sab... expected tha", intros)
+        self.assertIn("Sab dekh raha hoon", intros)
         self.assertIn("taang kheenchna", app.EMOTION_RULE)
         self.assertIn("shikayat", app.EMOTION_RULE)
 
@@ -1593,12 +1598,16 @@ class PersonalityTests(unittest.TestCase):
         page = app.personalities_page()
         for boot in ("MAKI ONLINE", "ADAM ONLINE",
                      "VIDEO EDITOR ONLINE", "QUALITY CHECKER ONLINE",
-                     "TREND SCOUT ONLINE", "COMMUNITY DOST ONLINE"):
+                     "TREND SCOUT ONLINE", "COMMUNITY DOST ONLINE",
+                     "AYANOKOJI ONLINE"):
             self.assertIn(boot, page)
         self.assertIn("Intro Chalao", page)
         room = app.ROOM_PAGE
         self.assertIn('data-agent="custom:Quality Checker Agent"', room)
         self.assertIn('data-agent="custom:Community Dost Agent"', room)
+        self.assertIn('data-agent="custom:Ayanokoji Agent"', room)
+        self.assertIn("Sab dekh raha hoon", room)
+        self.assertIn("Ayanokoji Agent", app.PAGE)  # home defaults
         self.assertIn("/personalities", room)
         self.assertIn("PERSONALITY_DEFAULTS", room)
         data = app.agent_data("custom:Trend Scout Agent")
@@ -1609,23 +1618,64 @@ class PersonalityTests(unittest.TestCase):
         # Maki ladki ki sweet awaaz, baaki sab ladke ki
         self.assertEqual(by_name["Maki"]["gender"], "female")
         for name in ("Adam", "Video Editor", "Quality Checker",
-                     "Trend Scout", "Community Dost"):
+                     "Trend Scout", "Community Dost", "Ayanokoji"):
             self.assertEqual(by_name[name]["gender"], "male", name)
         # Quality Checker sabse gehra, Maki sweet unchi, Editor tez
         self.assertLess(by_name["Quality Checker"]["pitch"], 0.6)
         self.assertGreater(by_name["Maki"]["pitch"], 1.1)
         self.assertGreater(by_name["Video Editor"]["rate"], 1.1)
         self.assertGreater(by_name["Trend Scout"]["rate"], 1.0)
+        # Ayanokoji anime Hindi dub tone: jawaan shaant flat,
+        # pitch 0.78 (gehri buddhe wali nahi), rate 0.92 (demo)
+        self.assertEqual(by_name["Ayanokoji"]["pitch"], 0.78)
+        self.assertIn("Hindi dub", by_name["Ayanokoji"]["label"])
+        self.assertEqual(by_name["Ayanokoji"]["rate"], 0.92)
         # Room/home sync: PERSONALITY_VOICES dono page par
         for page in (app.PAGE, app.ROOM_PAGE):
             self.assertIn("PERSONALITY_VOICES", page)
             self.assertIn("genderVoice", page)
             self.assertIn("editor:{gender:'male',pitch:1.12", page)
+            self.assertIn("'custom:Ayanokoji Agent':{gender:'male',"
+                          "pitch:0.78,rate:0.92", page)
         # agent_data me bhi personality voice mile
         v = app.agent_data("custom:Quality Checker Agent")["voice"]
         self.assertEqual(v["pitch"], 0.50)
         self.assertEqual(app.agent_data("editor")["voice"]["gender"],
                          "male")
+        ad = app.agent_data("custom:Ayanokoji Agent")
+        self.assertEqual(ad["personality"]["name"], "Ayanokoji")
+        self.assertEqual(ad["voice"]["pitch"], 0.78)
+        self.assertEqual(ad["emoji"], "👁️")
+
+    def test_ayanokoji_mentality_look_aur_permission(self):
+        p = app.personality_for("custom:Ayanokoji Agent")
+        self.assertEqual(p["boot"], "AYANOKOJI ONLINE")
+        self.assertEqual(p["catchphrase"], "Sab dekh raha hoon.")
+        self.assertEqual(p["color"], "#64748b")
+        self.assertEqual(p["emoji"], "👁️")
+        # Character design detail card par
+        for shabd in ("Shaant chehra", "Aadhi band", "Bhoore baal",
+                      "dark uniform"):
+            self.assertIn(shabd, p["look"])
+        page = app.personalities_page()
+        self.assertIn("Aadhi band", page)
+        # Mentality: observe, strategy, kam bolna, wafadari, permission
+        for shabd in ("observe", "logon ko padh", "strategy",
+                      "kam bolte ho", "kamzori", "wafadar",
+                      "Visal ke khilaf kabhi nahi",
+                      "permission ke bina kabhi nahi"):
+            self.assertIn(shabd, p["style"])
+        self.assertIn("overseer", p["base"])
+        # White Room training + human psychology detail
+        for shabd in ("WHITE ROOM", "HUMAN PSYCHOLOGY", "lalach",
+                      "ahankar", "audience ki psychology",
+                      "jeet hi tumhara ekmatra lakshya"):
+            self.assertIn(shabd, p["style"])
+        self.assertIn("White Room trained", p["role_line"])
+        self.assertIn("White Room trained", page)
+        self.assertIn("White Room trained", app.ROOM_PAGE)
+        self.assertIn("human psychology", app.PAGE)
+        self.assertIn("emotion chehre par", p["emotion_rule"])
 
     def test_intro_black_screen_animation(self):
         page = app.personalities_page()
@@ -1636,5 +1686,5 @@ class PersonalityTests(unittest.TestCase):
         # Sequence order page ke data me sahi hai
         order = [page.index(n) for n in
                  ("Maki", "Adam", "Video Editor", "Quality Checker",
-                  "Trend Scout", "Community Dost")]
+                  "Trend Scout", "Community Dost", "Ayanokoji")]
         self.assertEqual(order, sorted(order))

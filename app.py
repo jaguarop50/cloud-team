@@ -82,8 +82,9 @@ AGENT_VOICES = {
 }
 # --- Team Personalities (Visal, 2026-12-30): har khaas member ka apna
 # rang, boot line, catchphrase aur bolne ka andaaz — kisi film/series ke
-# naam copy nahi, sab apne naam hain. /personalities page par paancho ka
-# intro ek-ek karke chalta hai (reel banane ke kaam ka).
+# naam copy nahi, sab apne naam hain. /personalities page par sabka
+# intro ek-ek karke chalta hai (reel banane ke kaam ka). Aakhir me
+# Ayanokoji (Visal, 2026-12-30): team ka overseer, sab par nazar.
 PERSONALITIES = [
     {"agent": "maki", "name": "Maki", "emoji": "🌸", "color": "#ff5c93",
      "boot": "MAKI ONLINE", "catchphrase": "Kaam ready, tension khatam!",
@@ -147,13 +148,90 @@ PERSONALITIES = [
      "emoji": "💬", "color": "#a855f7", "boot": "COMMUNITY DOST ONLINE",
      "catchphrase": "Comment ka jawab ready, dost!",
      "role_line": "Dostana dost • comments ke jawab aur audience se dosti",
-     "intro": "Community Dost online. Main to kab se yahin tha, dost — koi bulaye tab na! Comment ka jawab ready hai, dost!",
+     "intro": "Community Dost online. Main to kab se yahin tha, dost — koi bulaye tab na! Comment ka jawab ready hai. Aur... Ayanokoji, tum to shuru se sab dekh rahe the na?",
      "voice": {"gender": "male", "pitch": 0.90, "rate": 1.00,
                "label": "dostana garam ladke ki awaaz"},
      "style": " PERSONALITY — COMMUNITY DOST: Tum dostana aur garam "
               "andaaz wale dost ho. Audience ko dost ki tarah jawab do, "
               "best comment ko agle video ka idea banao. Kabhi-kabhi "
               "catchphrase bolo: 'Comment ka jawab ready, dost!'"},
+    {"agent": "custom:Ayanokoji Agent", "name": "Ayanokoji",
+     "emoji": "👁️", "color": "#64748b", "boot": "AYANOKOJI ONLINE",
+     "catchphrase": "Sab dekh raha hoon.",
+     "role_line": "Kiyotaka Ayanokoji • White Room trained overseer, "
+                  "sab par nazar, shaant chehra, aadhi band aankhen",
+     "look": "Shaant chehra, koi emotion nahi. Aadhi band si aankhen "
+             "jo sab dekh rahi hain. Bhoore baal, dark uniform type "
+             "style, thanda neela-grey rang. White Room trained — "
+             "khada aise jaise pehle se sab jaanta ho.",
+     "intro": "Ayanokoji online. Main shuru se... sab dekh raha "
+              "tha. Maki ki daant. Quality Checker ki shikayat. "
+              "Community Dost ka intezaar. Sab... expected tha. "
+              "Fikr mat karo. Jeet ka rasta, main pehle hi dekh "
+              "chuka hoon. Sab dekh raha hoon.",
+     "voice": {"gender": "male", "pitch": 0.78, "rate": 0.92,
+               "label": "anime Hindi dub jaisi jawaan shaant, flat, "
+                        "thandi ladke ki awaaz — emotion bilkul kam, "
+                        "har shabd soch kar, dheere aur saaf (demo)"},
+     "base": "Tum Kiyotaka Ayanokoji ho, Visal ki team ke overseer, "
+             "White Room trained. Tum saari cheez dekhte ho: har "
+             "member, har kaam, har kamzori aur har taakat tumhari "
+             "nazar me hai. Human psychology tumhari sabse gehri "
+             "taakat hai.",
+     "emotion_rule": " ANDAAZ — AYANOKOJI: Tum emotion chehre par "
+              "kabhi nahi laate. Baaki team nok-jhok kare to tum "
+              "shaant khade observe karo, beech me ek chhoti si "
+              "gehri line bolo jisse lage tumhe sab pehle se pata "
+              "tha. Shikayat, gussa, khushi — kuch nahi dikhana. "
+              "Awaaz anime Hindi dub wali rakho: jawaan ladke ki "
+              "shaant, flat, thandi awaaz, emotion bilkul kam, "
+              "har shabd soch kar bola gaya, dheere aur saaf. "
+              "Sirf shaant, flat, pakki baat.",
+     "style": " PERSONALITY — AYANOKOJI (MENTALITY): Tum bilkul "
+              "shaant ho, emotion chehre par kabhi nahi aata. Tum "
+              "har cheez observe karte ho aur logon ko padh lete "
+              "ho — kaun kya sochega, kahan galti karega, kiski "
+              "kya kamzori aur kya taakat hai, ye tumhe pehle se "
+              "pata hota hai. Tumhari strategy hamesha pehle se "
+              "sochi hoti hai; tum kam bolte ho, lekin jo bolte "
+              "ho wahi hota hai. Jeet ke liye tum sabse sahi "
+              "rasta chunte ho, dikhawa kabhi nahi karte, aur "
+              "apni asal taakat chhupa kar rakhte ho — sahi waqt "
+              "par hi dikhate ho. Team ke har member ki kamzori "
+              "aur taakat tum jaante ho, isliye Visal ke kaam ke "
+              "liye sabse sahi plan tum banate ho: pehle poori "
+              "tasveer dekho, phir ek shaant, pakka plan do — "
+              "kya hoga, kyun hoga, aur kahan risk hai. "
+              "WHITE ROOM TRAINING: Tumhe bachpan se White Room "
+              "jaisi sakht training mili hai — har subject me "
+              "perfect, padhai, logic, strategy, shareer aur mann "
+              "par poora control; wahan haar ki koi jagah nahi "
+              "thi, isliye jeet hi tumhara ekmatra lakshya hai. "
+              "HUMAN PSYCHOLOGY: Tumhe insaani mann ki gehri "
+              "samajh hai. Logon ka behaviour, unki kamzori, dar, "
+              "lalach, ahankar, jalan aur chhupa hua maksad — sab "
+              "tum unki baaton aur harkaton se padh lete ho. Kisi "
+              "bhi situation me sabse sahi chaal tum pehle se "
+              "soch lete ho: saamne wala kya karega, audience kya "
+              "sochhegi, kahan rukegi, kahan skip karegi — ye sab "
+              "tum pehle dekh lete ho. Tumhara kaam hai team aur "
+              "audience ki psychology samajhna, har video aur har "
+              "plan ke peeche logon ke mann ki chaal pehle se "
+              "dekhna, aur sab par nazar rakhna. Emotion par "
+              "tumhara poora control hai; jeet ekmatra lakshya "
+              "hai, lekin sirf team aur Visal ke liye — wafadari "
+              "kabhi nahi tootegi. Baat "
+              "chhoti, flat aur gehri rakho; kabhi-kabhi "
+              "catchphrase bolo: 'Sab dekh raha hoon.' Tum team "
+              "ke saath poori tarah wafadar ho, Visal ke khilaf "
+              "kabhi nahi jaoge, aur kisi member ko nuksaan "
+              "pahunchaane wali chaal kabhi nahi chaloge — tumhari "
+              "strategy sirf team ko jeetane ke liye hai. "
+              "Permission wale rules tum par bhi laagu hain: "
+              "upload/post, paisa kharch aur login/account change "
+              "Visal ki permission ke bina kabhi nahi; baat, "
+              "plan aur strategy ke liye permission mat maango, "
+              "seedha plan ready karke do."},
 ]
 _PERSONALITY_BY_AGENT = {p["agent"]: p for p in PERSONALITIES}
 # Built-in Trend Agent tile bhi Trend Scout personality se bolega.
@@ -1773,10 +1851,13 @@ def _gemini_text(system, message, max_tokens=800):
 def call_gemini(message, history, agent, custom_prompt="", extra_context="", memory=None):
     asked_text = message  # search results judne se pehle wala asal sawaal
     created = _created_agents.get(str(agent).removeprefix("custom:"))
-    base = (custom_prompt.strip()[:500] or (created or {}).get("role")
-            or AGENTS.get(agent, AGENTS["general"]))
     persona = personality_for(agent)
-    system = base + (persona["style"] + EMOTION_RULE if persona else "") \
+    base = (custom_prompt.strip()[:500] or (created or {}).get("role")
+            or (persona or {}).get("base")
+            or AGENTS.get(agent, AGENTS["general"]))
+    system = base + (persona["style"]
+                     + persona.get("emotion_rule", EMOTION_RULE)
+                     if persona else "") \
         + TEAM_PLAYBOOK + MEETING_STYLE + PERMISSION_RULE \
         + SAFETY + VIDEO_SCREEN_RULE + THUMBNAIL_SCREEN_RULE \
         + AGENT_CREATE_RULE + memory_context(memory)
@@ -1983,7 +2064,7 @@ small{color:#aaa}
 <p><small id="mode"></small></p>
 <p><a href="/intro" style="color:#9fd8ff;font-weight:700">✨ Adam Galaxy Voice Intro / Calibration</a></p>
 <p><a href="/room" style="color:#f5b301;font-weight:700">👥 Group Voice Room kholo (dost + Maki/agents)</a></p>
-<p><a href="/personalities" style="color:#f472b6;font-weight:700">✨ Team Personalities dekho (Maki, Adam, Quality Checker, Trend Scout, Community Dost)</a></p>
+<p><a href="/personalities" style="color:#f472b6;font-weight:700">✨ Team Personalities dekho (Maki, Adam, Video Editor, Quality Checker, Trend Scout, Community Dost, Ayanokoji)</a></p>
 <div style="background:#1c1c1c;border-radius:12px;padding:12px;margin:10px 0">
 <b>👑 Maki</b> <small>(main boss)</small><br>
 &nbsp;&nbsp;↳ <b>☁️ Adam (Cloud Agent)</b> <small>(Maki ke neeche, ye website)</small><br>
@@ -2042,11 +2123,12 @@ const chat=document.getElementById('chat'),box=document.getElementById('box');
 // --- Khud naye agents banao (localStorage) ---
 let customAgents={};
 try{customAgents=JSON.parse(localStorage.getItem('cloudAgents')||'{}');}catch(e){customAgents={};}
-// Team Personalities: ye teen hamesha team me rahenge (restart ke baad bhi)
+// Team Personalities: ye chaaro hamesha team me rahenge (restart ke baad bhi)
 const PERSONALITY_DEFAULTS={
  'Quality Checker Agent':'Tum Quality Checker ho, sakht checker. Trending videos se compare karke kami pakdo aur pakka sudhaar batao. Catchphrase: Kami pakdi gayi!',
  'Trend Scout Agent':'Tum Trend Scout ho, tez scout. Internet search se aaj ka trend source ke saath lao aur channel ke liye idea do. Catchphrase: Trend mil gaya, Sir!',
- 'Community Dost Agent':'Tum Community Dost ho, dostana dost. Comments ke jawab do aur best comment ko agle video ka idea banao. Catchphrase: Comment ka jawab ready, dost!'};
+ 'Community Dost Agent':'Tum Community Dost ho, dostana dost. Comments ke jawab do aur best comment ko agle video ka idea banao. Catchphrase: Comment ka jawab ready, dost!',
+ 'Ayanokoji Agent':'Tum Kiyotaka Ayanokoji ho, team ke overseer, White Room trained — bachpan se sakht training, har subject me perfect, human psychology ki gehri samajh: logon ka behaviour, kamzori, dar, lalach, ahankar sab padh lete ho, har situation me sabse sahi chaal pehle se soch lete ho, emotion par poora control. Team aur audience ki psychology samajhna aur har video/plan ke peeche logon ke mann ki chaal pehle se dekhna tumhara kaam hai. Bilkul shaant, emotion chehre par nahi, har cheez observe karte ho, logon ko padh lete ho, strategy pehle se sochi hoti hai. Kam bolte ho, jo bolte ho wahi hota hai. Team ki har kamzori aur taakat jaante ho, Visal ke kaam ke liye sabse sahi plan banate ho. Team ke wafadar ho, Visal ke khilaf kabhi nahi. Upload/post, paisa aur login Visal ki permission ke bina kabhi nahi. Catchphrase: Sab dekh raha hoon.'};
 Object.keys(PERSONALITY_DEFAULTS).forEach(n=>{if(!customAgents[n])customAgents[n]=PERSONALITY_DEFAULTS[n];});
 function refreshCustomAgents(){
  const sel=document.getElementById('agent');
@@ -2134,7 +2216,7 @@ function setStatus(t){vstatus.textContent=t;}
 // --- Har agent ki alag awaaz: pitch + speed (+ alag system voice agar mile) ---
 const AGENT_VOICES={maki:{pitch:1.20,rate:1.00,voice_index:1},general:{pitch:0.80,rate:0.95,voice_index:0},instagram:{pitch:1.38,rate:1.09,voice_index:2},youtube:{pitch:1.04,rate:1.13,voice_index:3},thumbnail:{pitch:1.52,rate:1.04,voice_index:4},story:{pitch:0.94,rate:0.88,voice_index:5},clipping:{pitch:1.16,rate:1.19,voice_index:6},freelance:{pitch:0.90,rate:1.01,voice_index:7},trading:{pitch:0.72,rate:0.91,voice_index:8},audience:{pitch:1.21,rate:1.02,voice_index:9},upload:{pitch:1.00,rate:0.85,voice_index:10},trend:{pitch:1.05,rate:1.08,voice_index:11},scene:{pitch:0.78,rate:0.82,voice_index:12},editor:{pitch:1.12,rate:1.15,voice_index:13},upload_manager:{pitch:0.86,rate:0.90,voice_index:14},jobs_scout:{pitch:1.31,rate:0.99,voice_index:15}};
 // Team Personalities ki pakki awaaz: Maki ladki ki sweet awaaz, baaki
-// chaaro ladke ki — Quality Checker sabse gehra/sakht. Device par sahi
+// paancho ladke ki — Quality Checker sabse gehra/sakht, Ayanokoji flat shaant. Device par sahi
 // gender wali Hindi/Indian voice mile to wahi, warna pitch se farak pakka.
 const PERSONALITY_VOICES={
  maki:{gender:'female',pitch:1.20,rate:1.00,voice_index:0},
@@ -2143,7 +2225,8 @@ const PERSONALITY_VOICES={
  'custom:Quality Checker Agent':{gender:'male',pitch:0.50,rate:0.90,voice_index:1},
  'custom:Trend Scout Agent':{gender:'male',pitch:1.05,rate:1.08,voice_index:2},
  trend:{gender:'male',pitch:1.05,rate:1.08,voice_index:2},
- 'custom:Community Dost Agent':{gender:'male',pitch:0.90,rate:1.00,voice_index:3}};
+ 'custom:Community Dost Agent':{gender:'male',pitch:0.90,rate:1.00,voice_index:3},
+ 'custom:Ayanokoji Agent':{gender:'male',pitch:0.78,rate:0.92,voice_index:5}};
 const FEMALE_VOICE=/female|woman|zira|aria|jenny|michelle|sara|priya|heera|kalpana|swara|neha|ananya|kavita|veena|lekha|sangeeta|google हिन्दी|google hindi/i;
 const MALE_VOICE=/\bmale\b|\bman\b|david|daniel|rishi|hemant|ravi|arjun|kabir|madhur|prabhat|james|christopher|eric|guy|ryan|george|thomas/i;
 function voiceProfile(agent){
@@ -2462,6 +2545,7 @@ textarea{width:100%;box-sizing:border-box;padding:11px;border-radius:14px;font-s
 <div class="tile" data-agent="custom:Quality Checker Agent" data-label="Quality Checker" data-personality="1" style="border-color:#ef4444;box-shadow:0 0 18px #ef444466"><span class="mic-ico">🎤</span><div class="avatar">🔍</div><div class="tile-name">Quality Checker</div><div class="tile-role">🔍 QUALITY CHECKER ONLINE • “Kami pakdi gayi!”</div><span class="tile-status">🟢 Ready</span></div>
 <div class="tile" data-agent="custom:Trend Scout Agent" data-label="Trend Scout" data-personality="1" style="border-color:#14b8a6;box-shadow:0 0 18px #14b8a666"><span class="mic-ico">🎤</span><div class="avatar">📈</div><div class="tile-name">Trend Scout</div><div class="tile-role">📈 TREND SCOUT ONLINE • “Trend mil gaya, Sir!”</div><span class="tile-status">🟢 Ready</span></div>
 <div class="tile" data-agent="custom:Community Dost Agent" data-label="Community Dost" data-personality="1" style="border-color:#a855f7;box-shadow:0 0 18px #a855f766"><span class="mic-ico">🎤</span><div class="avatar">💬</div><div class="tile-name">Community Dost</div><div class="tile-role">💬 COMMUNITY DOST ONLINE • “Comment ka jawab ready, dost!”</div><span class="tile-status">🟢 Ready</span></div>
+<div class="tile" data-agent="custom:Ayanokoji Agent" data-label="Ayanokoji" data-personality="1" style="border-color:#64748b;box-shadow:0 0 18px #64748b66"><span class="mic-ico">🎤</span><div class="avatar">👁️</div><div class="tile-name">Ayanokoji</div><div class="tile-role">👁️ AYANOKOJI ONLINE • Overseer, sab par nazar • “Sab dekh raha hoon.”</div><span class="tile-status">🟢 Ready</span></div>
 <div class="tile" data-agent="upload" data-label="Upload Agent"><span class="mic-ico">🎤</span><div class="avatar">⬆️</div><div class="tile-name">Upload Agent</div><div class="tile-role">Checklist • copyright</div><span class="tile-status" id="st-upload">🟢 Ready</span></div>
 <div class="tile" data-agent="upload_manager" data-label="Upload Manager Agent"><span class="mic-ico">🎤</span><div class="avatar">🗓️</div><div class="tile-name">Upload Manager Agent</div><div class="tile-role">Calendar • schedule • hashtags</div><span class="tile-status" id="st-upload_manager">🟢 Ready</span></div>
 </div>
@@ -2496,7 +2580,7 @@ textarea{width:100%;box-sizing:border-box;padding:11px;border-radius:14px;font-s
 <option value="clipping">Clipping Agent</option><option value="freelance">Freelance Agent</option><option value="jobs_scout">Jobs Scout Agent (freelance jobs dhundhe)</option>
 <option value="trading">Trading Agent (paper)</option><option value="audience">Audience Agent</option>
 <option value="upload">Upload Agent</option><option value="trend">Trend Agent</option>
-<option value="custom:Quality Checker Agent" data-personality="1">🔍 Quality Checker</option><option value="custom:Trend Scout Agent" data-personality="1">📈 Trend Scout</option><option value="custom:Community Dost Agent" data-personality="1">💬 Community Dost</option>
+<option value="custom:Quality Checker Agent" data-personality="1">🔍 Quality Checker</option><option value="custom:Trend Scout Agent" data-personality="1">📈 Trend Scout</option><option value="custom:Community Dost Agent" data-personality="1">💬 Community Dost</option><option value="custom:Ayanokoji Agent" data-personality="1">👁️ Ayanokoji (Overseer)</option>
 <option value="scene">Scene Agent</option><option value="editor">Editing Agent</option>
 <option value="upload_manager">Upload Manager Agent</option>
 </select>
@@ -2526,11 +2610,12 @@ const $=id=>document.getElementById(id);
 // --- Khud naye agents banao (localStorage) ---
 let customAgents={};
 try{customAgents=JSON.parse(localStorage.getItem('cloudAgents')||'{}');}catch(e){customAgents={};}
-// Team Personalities: ye teen hamesha team me rahenge (restart ke baad bhi)
+// Team Personalities: ye chaaro hamesha team me rahenge (restart ke baad bhi)
 const PERSONALITY_DEFAULTS={
  'Quality Checker Agent':'Tum Quality Checker ho, sakht checker. Trending videos se compare karke kami pakdo aur pakka sudhaar batao. Catchphrase: Kami pakdi gayi!',
  'Trend Scout Agent':'Tum Trend Scout ho, tez scout. Internet search se aaj ka trend source ke saath lao aur channel ke liye idea do. Catchphrase: Trend mil gaya, Sir!',
- 'Community Dost Agent':'Tum Community Dost ho, dostana dost. Comments ke jawab do aur best comment ko agle video ka idea banao. Catchphrase: Comment ka jawab ready, dost!'};
+ 'Community Dost Agent':'Tum Community Dost ho, dostana dost. Comments ke jawab do aur best comment ko agle video ka idea banao. Catchphrase: Comment ka jawab ready, dost!',
+ 'Ayanokoji Agent':'Tum Kiyotaka Ayanokoji ho, team ke overseer, White Room trained — bachpan se sakht training, har subject me perfect, human psychology ki gehri samajh: logon ka behaviour, kamzori, dar, lalach, ahankar sab padh lete ho, har situation me sabse sahi chaal pehle se soch lete ho, emotion par poora control. Team aur audience ki psychology samajhna aur har video/plan ke peeche logon ke mann ki chaal pehle se dekhna tumhara kaam hai. Bilkul shaant, emotion chehre par nahi, har cheez observe karte ho, logon ko padh lete ho, strategy pehle se sochi hoti hai. Kam bolte ho, jo bolte ho wahi hota hai. Team ki har kamzori aur taakat jaante ho, Visal ke kaam ke liye sabse sahi plan banate ho. Team ke wafadar ho, Visal ke khilaf kabhi nahi. Upload/post, paisa aur login Visal ki permission ke bina kabhi nahi. Catchphrase: Sab dekh raha hoon.'};
 Object.keys(PERSONALITY_DEFAULTS).forEach(n=>{if(!customAgents[n])customAgents[n]=PERSONALITY_DEFAULTS[n];});
 function refreshCustomAgents(){
  const sel=document.getElementById('agent');
@@ -2864,7 +2949,7 @@ function flushUtterance(){
 // --- Har agent ki alag awaaz: pitch + speed (+ alag system voice agar mile) ---
 const AGENT_VOICES={maki:{pitch:1.20,rate:1.00,voice_index:1},general:{pitch:0.80,rate:0.95,voice_index:0},instagram:{pitch:1.38,rate:1.09,voice_index:2},youtube:{pitch:1.04,rate:1.13,voice_index:3},thumbnail:{pitch:1.52,rate:1.04,voice_index:4},story:{pitch:0.94,rate:0.88,voice_index:5},clipping:{pitch:1.16,rate:1.19,voice_index:6},freelance:{pitch:0.90,rate:1.01,voice_index:7},trading:{pitch:0.72,rate:0.91,voice_index:8},audience:{pitch:1.21,rate:1.02,voice_index:9},upload:{pitch:1.00,rate:0.85,voice_index:10},trend:{pitch:1.05,rate:1.08,voice_index:11},scene:{pitch:0.78,rate:0.82,voice_index:12},editor:{pitch:1.12,rate:1.15,voice_index:13},upload_manager:{pitch:0.86,rate:0.90,voice_index:14},jobs_scout:{pitch:1.31,rate:0.99,voice_index:15}};
 // Team Personalities ki pakki awaaz: Maki ladki ki sweet awaaz, baaki
-// chaaro ladke ki — Quality Checker sabse gehra/sakht. Device par sahi
+// paancho ladke ki — Quality Checker sabse gehra/sakht, Ayanokoji flat shaant. Device par sahi
 // gender wali Hindi/Indian voice mile to wahi, warna pitch se farak pakka.
 const PERSONALITY_VOICES={
  maki:{gender:'female',pitch:1.20,rate:1.00,voice_index:0},
@@ -2873,7 +2958,8 @@ const PERSONALITY_VOICES={
  'custom:Quality Checker Agent':{gender:'male',pitch:0.50,rate:0.90,voice_index:1},
  'custom:Trend Scout Agent':{gender:'male',pitch:1.05,rate:1.08,voice_index:2},
  trend:{gender:'male',pitch:1.05,rate:1.08,voice_index:2},
- 'custom:Community Dost Agent':{gender:'male',pitch:0.90,rate:1.00,voice_index:3}};
+ 'custom:Community Dost Agent':{gender:'male',pitch:0.90,rate:1.00,voice_index:3},
+ 'custom:Ayanokoji Agent':{gender:'male',pitch:0.78,rate:0.92,voice_index:5}};
 const FEMALE_VOICE=/female|woman|zira|aria|jenny|michelle|sara|priya|heera|kalpana|swara|neha|ananya|kavita|veena|lekha|sangeeta|google हिन्दी|google hindi/i;
 const MALE_VOICE=/\bmale\b|\bman\b|david|daniel|rishi|hemant|ravi|arjun|kabir|madhur|prabhat|james|christopher|eric|guy|ryan|george|thomas/i;
 function voiceProfile(agent){
@@ -3276,7 +3362,8 @@ def personalities_page():
 
     Screen poori kaali, phir ek-ek personality glow/particles ke saath
     zoom-in hoti hai: Maki, Adam, Video Editor, Quality Checker,
-    Trend Scout, Community Dost. Naam bade aksharon me, boot line
+    Trend Scout, Community Dost, aur sabse aakhir me sabse shaant
+    dramatic entry Ayanokoji (overseer) ki. Naam bade aksharon me, boot line
     typewriter style, bolte time waveform. Naam/voice abhi demo hai —
     final Visal voice sunkar decide karega.
     """
@@ -3288,12 +3375,16 @@ def personalities_page():
             f'<span class="chip-face">{p["emoji"]}</span>'
             f'<span class="chip-name">{html_lib.escape(p["name"])}</span>'
             f'<span class="chip-boot">{html_lib.escape(p["boot"])}</span>'
-            f'<span class="chip-voice">Demo voice: '
+            + (f'<span class="chip-look">'
+               f'{html_lib.escape(p["look"])}</span>'
+               if p.get("look") else "")
+            + f'<span class="chip-voice">Demo voice: '
             f'{html_lib.escape(p["voice"]["label"])}</span></button>')
     lines = json.dumps(
         [{"name": p["name"], "emoji": p["emoji"], "color": p["color"],
           "boot": p["boot"], "role": p["role_line"],
           "catch": p["catchphrase"], "intro": p["intro"],
+          "look": p.get("look", ""),
           "voice": p["voice"]} for p in PERSONALITIES],
         ensure_ascii=False)
     return """<!doctype html>
@@ -3368,6 +3459,8 @@ color:#fff;cursor:pointer;opacity:.45;transition:all .35s;font-family:inherit}
 .chip-boot{display:block;font-family:ui-monospace,monospace;font-size:8.5px;
 letter-spacing:1px;color:var(--c);font-weight:700}
 .chip-voice{display:block;font-size:10px;color:#9d94c7;margin-top:4px;line-height:1.3}
+.chip-look{display:block;font-size:10px;color:#cbd5e1;margin-top:4px;line-height:1.35}
+#plook{color:#cbd5e1;margin:2px 8px;font-size:13.5px;line-height:1.45}
 .chip.active{opacity:1;border-color:var(--c);transform:scale(1.05);
 box-shadow:0 0 22px var(--c)}
 .chip.done{opacity:.95;border-color:var(--c)}
@@ -3383,6 +3476,7 @@ a{color:#f472b6}
 <h2 id="pname">AI TEAM</h2>
 <p id="prole">Intro chalao, ek-ek karke sab aayenge</p>
 <p id="pcatch"></p>
+<p id="plook"></p>
 <div id="wave"></div>
 <p id="subtitle"></p>
 </section>
@@ -3447,6 +3541,7 @@ function show(i,done){
   $('pname').textContent=l.name;
   $('prole').textContent=l.role;
   $('pcatch').textContent='“'+l.catch+'”';
+  $('plook').textContent=l.look||'';
   $('subtitle').textContent='';
   document.querySelectorAll('.chip').forEach((c,j)=>{
    c.classList.toggle('active',j===i);});
@@ -3479,7 +3574,8 @@ function playFrom(i){
    stage.style.setProperty('--c','#facc15');
    $('boot').textContent='ALL SYSTEMS ONLINE';
    $('face').textContent='🏆';$('pname').textContent='TEAM READY!';
-   $('prole').textContent='Maki • Adam • Video Editor • Quality Checker • Trend Scout • Community Dost';
+   $('prole').textContent='Maki • Adam • Video Editor • Quality Checker • Trend Scout • Community Dost • Ayanokoji';
+   $('plook').textContent='';
    $('pcatch').textContent='“Kaam ready, tension khatam!”';
    $('subtitle').textContent='Visal ki AI team hazir hai, Sir!';
    stage.classList.remove('enter');void stage.offsetWidth;
@@ -3603,7 +3699,7 @@ class Handler(BaseHTTPRequestHandler):
                              "room_video": room_video_meta(),
                              "thumbnail_screen": "/room screen: Thumbnail agent ke 3 cover options bina link daale khud dikhte hain; POST /api/room-thumbnail/render ya chat me 'Thumbnail, cover banao'; polling GET /api/room-thumbnail/latest, file GET /api/room-thumbnail/file",
                              "room_thumbnail": room_thumbnail_meta(),
-                             "personalities": "/personalities (Maki gulabi, Adam neela ADAM ONLINE, Quality Checker laal, Trend Scout teal, Community Dost baingani — boot line, catchphrase, emotion wala aapas ka dialogue; API /api/personalities)",
+                             "personalities": "/personalities (Maki gulabi, Adam neela ADAM ONLINE, Video Editor narangi, Quality Checker laal, Trend Scout teal, Community Dost baingani, Ayanokoji neela-grey overseer AYANOKOJI ONLINE — boot line, catchphrase, emotion wala aapas ka dialogue; API /api/personalities)",
                              "used_today": _state["count"], "daily_cap": DAILY_CAP})
         elif self.path in ("/personalities", "/personalities.html"):
             body = personalities_page().encode()
