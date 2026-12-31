@@ -23,6 +23,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import video_pipeline
 import jaguar_page
 import dashboard_page
+import jarvis_bridge
 
 GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "").strip()
 GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-2.5-flash").strip()
@@ -3694,6 +3695,17 @@ class Handler(BaseHTTPRequestHandler):
         elif parsed.path == "/api/maki-queue":
             # Asli Maki ke liye: pending sawaal + pichhli baaton ka context.
             self._json(200, maki_queue_data())
+        elif parsed.path in ("/api/jarvis/poll", "/api/jarvis/status"):
+            # Maki <-> Jarvis bridge: bina sahi gupt code kuch nahi.
+            if not jarvis_bridge.enabled():
+                return self._json(503, {"error": "Jarvis bridge band hai: "
+                                        "server par JARVIS_BRIDGE_CODE set nahi hai."})
+            if not jarvis_bridge.auth_ok(self.headers.get("X-Jarvis-Code", "")):
+                return self._json(401, {"error": "Gupt code galat hai."})
+            if parsed.path == "/api/jarvis/poll":
+                self._json(200, {"command": jarvis_bridge.poll()})
+            else:
+                self._json(200, jarvis_bridge.status())
         elif self.path == "/health":
             self._json(200, {"ok": True, "demo": not bool(GEMINI_API_KEY),
                              "model": GEMINI_MODEL, "agents": sorted(AGENTS),
@@ -3719,7 +3731,7 @@ class Handler(BaseHTTPRequestHandler):
                              "room_thumbnail": room_thumbnail_meta(),
                              "personalities": "/personalities (Maki gulabi, Adam neela ADAM ONLINE, Video Editor narangi, Quality Checker laal, Trend Scout teal, Community Dost baingani, Ayanokoji neela-grey overseer AYANOKOJI ONLINE — boot line, catchphrase, emotion wala aapas ka dialogue; API /api/personalities)",
                              "jaguar": "/jaguar (6 agents: Risk, Coding, Research, Navigator, Knowledge, Developer)",
-                             "used_today": _state["count"], "daily_cap": DAILY_CAP})
+                             "jarvis_bridge": {"enabled": jarvis_bridge.enabled(), "endpoints": "POST /api/jarvis/command | GET /api/jarvis/poll | POST /api/jarvis/result | POST /api/jarvis/voice (suna command sirf likha text, recording nahi) | GET /api/jarvis/status; sab par X-Jarvis-Code header, bina sahi code 401"}, "used_today": _state["count"], "daily_cap": DAILY_CAP})
         elif self.path in ("/personalities", "/personalities.html"):
             body = personalities_page().encode()
             self.send_response(200)
@@ -3798,7 +3810,8 @@ class Handler(BaseHTTPRequestHandler):
                              "/api/create-agent", "/api/maki-queue",
                              "/api/maki-reply", "/api/discussion",
                              "/api/room-video/render", "/api/room-thumbnail/render",
-                             "/api/jaguar/ask"):
+                             "/api/jaguar/ask", "/api/jarvis/command",
+                             "/api/jarvis/result", "/api/jarvis/voice"):
             return self._json(404, {"error": "Page nahi mila."})
         if not rate_ok(self.client_address[0]):
             return self._json(429, {"error": "Bahut tez bhej rahe ho, 1 minute ruko."})
@@ -3814,6 +3827,27 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json(429, {"error": "Aaj ki limit poori ho gayi, kal try karo."})
             _state["count"] += 1
             return self._json(200, jaguar_page.jaguar_ask(task))
+        if self.path in ("/api/jarvis/command", "/api/jarvis/result",
+                         "/api/jarvis/voice"):
+            # Maki command bhejti hai / Jarvis result aur suna hua voice
+            # command likha hua text bankar bhejta hai (recording nahi).
+            if not jarvis_bridge.enabled():
+                return self._json(503, {"error": "Jarvis bridge band hai: "
+                                        "server par JARVIS_BRIDGE_CODE set nahi hai."})
+            if not jarvis_bridge.auth_ok(self.headers.get("X-Jarvis-Code", "")):
+                return self._json(401, {"error": "Gupt code galat hai."})
+            if self.path == "/api/jarvis/command":
+                cmd, why = jarvis_bridge.add_command(data)
+                if cmd is None:
+                    return self._json(400, {"error": why})
+                return self._json(200, {"queued": cmd})
+            if self.path == "/api/jarvis/result":
+                if not jarvis_bridge.add_result(data):
+                    return self._json(400, {"error": "result me id nahi hai"})
+                return self._json(200, {"saved": True})
+            if not jarvis_bridge.add_voice_text(data.get("text", "")):
+                return self._json(400, {"error": "voice text khaali hai"})
+            return self._json(200, {"saved": True})
         if APP_PASSWORD and data.get("password") != APP_PASSWORD:
             return self._json(401, {"error": "App password galat hai."})
         if self.path in ("/api/video-plan", "/api/render"):
