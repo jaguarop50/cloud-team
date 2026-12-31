@@ -31,12 +31,59 @@ a{color:#38d6ff;text-decoration:none;font-weight:700}
 .small{color:#9fb0c0;font-size:13px}
 .pill{display:inline-block;background:#17304a;color:#8fe3ff;border-radius:20px;padding:3px 10px;font-size:12px;margin-left:6px}
 .nav a{display:inline-block;background:#ffb300;color:#111;border-radius:10px;padding:9px 14px;margin:4px 4px 0 0}
+.teamgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.member{background:#0b1420;border:1px solid #22354d;border-radius:14px;padding:12px;text-align:center;line-height:1.45}
+.member .face{font-size:30px}.member b{display:block;font-size:16px;margin:4px 0 2px}
+.member .role{color:#9fb0c0;font-size:12.5px}.member .pill{margin:6px 0 0}
+.subhead{color:#ffb300;font-weight:800;margin:16px 0 8px}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
 </style></head><body>
 <canvas id="stars"></canvas><div class="wrap">
 <h1>🏆 Hamari Team Dashboard</h1>
 <p class="sub">Visal ki poori team ka kaam ek jagah — numbers 31 December 2026 subah ke hisaab se.</p>
 <p class="nav"><a href="/room">🎙️ Group Meeting</a><a href="/jaguar">🐆 Jaguar AI</a><a href="/personalities">✨ Personalities</a></p>
+
+<!-- Poori team sabse upar, hamesha static list: server restart par bhi
+     koi member gayab nahi hoga. Naye bane agents neeche JS se judte hain. -->
+<div class="card"><h2>🤖 Poori Team — Sab Hazir</h2>
+<div class="subhead">👑 Boss aur khaas members</div>
+<div class="teamgrid">
+<div class="member"><div class="face">👑</div><b>Visal</b><div class="role">Boss — sab kaam inke liye</div><span class="pill">🟢 Hazir</span></div>
+<div class="member"><div class="face">🌸</div><b>Maki</b><div class="role">Main Agent — team ki head, saara kaam chalati aur report deti hai</div><span class="pill">🟢 Hazir</span></div>
+<div class="member"><div class="face">☁️</div><b>Adam</b><div class="role">Cloud team ka lead — agents se kaam karwata hai</div><span class="pill">🟢 Hazir</span></div>
+<div class="member"><div class="face">🎬</div><b>Video Editor</b><div class="role">Shorts aur clips ki editing — “Cut ready hai, Sir!”</div><span class="pill">🟢 Hazir</span></div>
+<div class="member"><div class="face">🔍</div><b>Quality Checker</b><div class="role">Har 2 ghante Kahani Fitness ki kami nikaalta hai</div><span class="pill">🟢 Hazir</span></div>
+<div class="member"><div class="face">📈</div><b>Trend Scout</b><div class="role">Trending topic aur first-frame idea laata hai</div><span class="pill">🟢 Hazir</span></div>
+<div class="member"><div class="face">💬</div><b>Community Dost</b><div class="role">Comments padhta, jawab deta, best comment agla video banta hai</div><span class="pill">🟢 Hazir</span></div>
+<div class="member"><div class="face">👁️</div><b>Kiyotaka Ayanokoji</b><div class="role">Overseer — sab par nazar, shaant strategy wala</div><span class="pill">🟢 Hazir</span></div>
+</div>
+<div class="subhead">🧑‍🤝‍🧑 Baaki saare agents</div>
+<div class="teamgrid">
+<div class="member"><div class="face">📸</div><b>Instagram Agent</b><div class="role">Reels, caption, hook</div><span class="pill">🟢 Hazir</span></div>
+<div class="member"><div class="face">▶️</div><b>YouTube Agent</b><div class="role">Shorts, title, schedule</div><span class="pill">🟢 Hazir</span></div>
+<div class="member"><div class="face">🖼️</div><b>Thumbnail Agent</b><div class="role">Cover, bada text</div><span class="pill">🟢 Hazir</span></div>
+<div class="member"><div class="face">📖</div><b>Story Agent</b><div class="role">Kahani, script, hook</div><span class="pill">🟢 Hazir</span></div>
+<div class="member"><div class="face">🎭</div><b>Scene Agent</b><div class="role">Scene, camera, on-screen text</div><span class="pill">🟢 Hazir</span></div>
+<div class="member"><div class="face">🎞️</div><b>Clipping Agent</b><div class="role">Campaign, rules, submit</div><span class="pill">🟢 Hazir</span></div>
+<div class="member"><div class="face">💼</div><b>Freelance Agent</b><div class="role">Proposal, gig, client</div><span class="pill">🟢 Hazir</span></div>
+<div class="member"><div class="face">🔎</div><b>Jobs Scout Agent</b><div class="role">Freelance jobs, scam check</div><span class="pill">🟢 Hazir</span></div>
+<div class="member"><div class="face">📊</div><b>Trading Agent</b><div class="role">Paper trading, trend, risk</div><span class="pill">🟢 Hazir</span></div>
+<div class="member"><div class="face">👀</div><b>Audience Agent</b><div class="role">Score, hook check, sudhaar</div><span class="pill">🟢 Hazir</span></div>
+<div class="member"><div class="face">📈</div><b>Trend Agent</b><div class="role">Trend, source, idea</div><span class="pill">🟢 Hazir</span></div>
+<div class="member"><div class="face">⬆️</div><b>Upload Agent</b><div class="role">Checklist, copyright</div><span class="pill">🟢 Hazir</span></div>
+<div class="member"><div class="face">🗓️</div><b>Upload Manager Agent</b><div class="role">Calendar, schedule, hashtags</div><span class="pill">🟢 Hazir</span></div>
+</div>
+<div id="extra-agents"></div>
+<div class="subhead">🐆 Jaguar AI ke 6 agents — <a href="/jaguar">yahan baat karo</a></div>
+<div class="teamgrid">
+<div class="member"><div class="face">🛡️</div><b>Risk</b><div class="role">Jaguar AI — risk jaanch</div><span class="pill">🟢 Hazir</span></div>
+<div class="member"><div class="face">💻</div><b>Coding</b><div class="role">Jaguar AI — code wala kaam</div><span class="pill">🟢 Hazir</span></div>
+<div class="member"><div class="face">🔬</div><b>Research</b><div class="role">Jaguar AI — khoj aur jaankari</div><span class="pill">🟢 Hazir</span></div>
+<div class="member"><div class="face">🧭</div><b>Navigator</b><div class="role">Jaguar AI — raasta aur plan</div><span class="pill">🟢 Hazir</span></div>
+<div class="member"><div class="face">📚</div><b>Knowledge</b><div class="role">Jaguar AI — yaad aur gyaan</div><span class="pill">🟢 Hazir</span></div>
+<div class="member"><div class="face">🛠️</div><b>Developer</b><div class="role">Jaguar AI — banana aur sudhaarna</div><span class="pill">🟢 Hazir</span></div>
+</div>
+<p class="small">Koi member delete nahi hota — poori team hamesha yahi dikhegi. Group Meeting me sabse baat bhi ho sakti hai.</p></div>
 
 <div class="card"><h2>📊 Aaj Ke Numbers</h2><div class="grid">
 <div class="stat"><div class="num" data-count="1342">0</div><div class="lab">Kahani Part 1 views</div></div>
@@ -89,15 +136,11 @@ a{color:#38d6ff;text-decoration:none;font-weight:700}
 <div class="row">FundedNext January competition — BACKUP, $100,000 account, 1 Jan se</div>
 <div class="row">BrightFunded free $1,000 challenge — aaj raat 8:45 claim, WhatsApp code aayega</div></div>
 
-<div class="card"><h2>🤖 Har Agent Ka Kaam</h2>
-<div class="row"><b>Maki</b> — team ki head, saara kaam chalati aur report deti hai</div>
-<div class="row"><b>Adam</b> — cloud team ka lead, agents se kaam karwata hai</div>
-<div class="row"><b>Quality Checker</b> — har 2 ghante Kahani Fitness ki kami nikaalta hai</div>
-<div class="row"><b>Trend Scout</b> — trending topic aur first-frame idea laata hai</div>
-<div class="row"><b>Community Dost</b> — comments padhta, jawab deta, best comment agla video banta hai</div>
-<div class="row"><b>Video Editor</b> — Shorts aur clips ki editing</div>
-<div class="row"><b>Ayanokoji</b> — sab par nazar, shaant strategy wala</div>
-<div class="row"><b>Jaguar AI ke 6 agents</b> — Risk, Coding, Research, Navigator, Knowledge, Developer — <a href="/jaguar">yahan baat karo</a></div></div>
+<div class="card"><h2>🎮 Game Earning — RAAKH SE UTHA</h2>
+<div class="row"><b>itch.io</b> — Pending, account ban raha hai</div>
+<div class="row"><b>CrazyGames</b> — Pending, account ban raha hai</div>
+<div class="row"><b>Poki</b> — Pending, submission package ready, public play link aur screenshots baki</div>
+<div class="row small">Teeno free wale raaste hain. Poki exclusivity/paid terms Visal ki saaf haan ke bina nahi.</div></div>
 
 <div class="card"><h2>🎯 Aaj Ka Plan</h2>
 <div class="row">Shaam 6:30 — Kahani Part 7 public</div>
@@ -125,4 +168,22 @@ for(let i=0;i<45;i++)ps.push({x:Math.random()*innerWidth,y:Math.random()*innerHe
   ps.forEach(p=>{p.y-=p.s;if(p.y<-4){p.y=H+4;p.x=Math.random()*W;}
     x.beginPath();x.arc(p.x,p.y,p.r,0,7);x.fill();});
   requestAnimationFrame(loop);})();
+// Adam ke banaye naye agents bhi team me dikhein (static list ke alawa).
+// Server restart par ye list khaali ho sakti hai, par upar wali poori
+// static team hamesha rahegi — koi khaas member gayab nahi hoga.
+fetch('/api/agents-data').then(r=>r.json()).then(d=>{
+  const known=new Set(['Quality Checker Agent','Trend Scout Agent',
+    'Community Dost Agent','Ayanokoji Agent']);
+  const extra=(d.created_agents||[]).filter(a=>a&&a.name&&!known.has(a.name));
+  if(!extra.length)return;
+  const box=document.getElementById('extra-agents');
+  let h='<div class="subhead">⭐ Naye bane agents</div><div class="teamgrid">';
+  extra.forEach(a=>{
+    const esc=s=>String(s||'').replace(/[&<>"']/g,
+      ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+    h+='<div class="member"><div class="face">'+esc(a.emoji||'⭐')+'</div><b>'
+      +esc(a.name)+'</b><div class="role">Team ka naya member</div>'
+      +'<span class="pill">🟢 Hazir</span></div>';});
+  box.innerHTML=h+'</div>';
+}).catch(()=>{});
 </script></body></html>"""

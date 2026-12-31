@@ -29,18 +29,26 @@ CODE = os.environ.get("JARVIS_BRIDGE_CODE", "").strip()
 COMMAND_TTL = 120          # second; iske baad command expire
 MAX_QUEUE = 20
 MAX_VOICE_LOG = 100
+MAX_EVENTS = 300
+EVENT_KINDS = {"app_open", "app_close", "battery_low", "battery",
+               "app_installed", "app_removed", "security", "danger", "info",
+               "heartbeat", "maki_connect", "screen"}
 ACTIONS = {
     "text_command",   # app ke apne command engine se: "whatsapp kholo" aadi
     "tap", "swipe", "scroll_down", "scroll_up",
     "back", "home", "recents", "notifications", "lock",
     "open_app", "speak", "ping",
+    "instagram_messenger",  # Instagram khol kar upar message icon tap
 }
 
 _lock = threading.Lock()
 _queue = []                # pending/delivered commands
 _results = {}              # id -> result dict
 _voice_log = []            # [{at, text}] sirf likha hua, recording nahi
+_events = []               # [{at, kind, text}] phone ki halchal, Maki status me padhti hai
 _last_seen = 0.0           # app ne aakhri baar kab poll kiya
+_last_heartbeat = None     # {at, text} har minute wali phone ki haalat
+_last_maki_connect = None  # {at, text} Visal ne kab "Maki connect karo" bola
 
 _LONG_DIGITS = re.compile(r"\d[\d\s-]{3,}\d")
 
@@ -145,6 +153,32 @@ def add_voice_text(text):
     return True
 
 
+def add_event(data):
+    """Phone ki halchal: app khulna/band, kaun sa app khula hai, screen
+    on/off, battery, naya app, jaanch, danger, heartbeat, Maki connect.
+    Sirf app ke banaye varnan; lambe number (OTP jaise) chhupa diye jate
+    hain. Heartbeat har minute aata hai, isliye wo alag rakha jata hai
+    taaki baaki halchal uske neeche dab na jaye."""
+    global _last_heartbeat, _last_maki_connect
+    kind = str(data.get("kind", "")).strip()
+    if kind not in EVENT_KINDS:
+        return False
+    clean = _LONG_DIGITS.sub("[number chhupaya]",
+                             str(data.get("text", "")).strip())[:900]
+    if not clean:
+        return False
+    with _lock:
+        if kind == "heartbeat":
+            _last_heartbeat = {"at": _now(), "kind": kind, "text": clean}
+            return True
+        entry = {"at": _now(), "kind": kind, "text": clean}
+        if kind == "maki_connect":
+            _last_maki_connect = entry
+        _events.append(entry)
+        del _events[:-MAX_EVENTS]
+    return True
+
+
 def status():
     with _lock:
         _prune()
@@ -155,4 +189,12 @@ def status():
             "queue": [dict(c) for c in _queue],
             "results": list(_results.values())[-20:],
             "voice_log": list(_voice_log[-50:]),
+            "events": list(_events[-100:]),
+            # Maki ki nazar: phone zinda hai ya nahi, ek nazar me
+            "last_heartbeat": dict(_last_heartbeat) if _last_heartbeat else None,
+            "heartbeat_seconds_ago": (
+                round(_now() - _last_heartbeat["at"])
+                if _last_heartbeat else None),
+            "last_maki_connect": (
+                dict(_last_maki_connect) if _last_maki_connect else None),
         }

@@ -3731,7 +3731,7 @@ class Handler(BaseHTTPRequestHandler):
                              "room_thumbnail": room_thumbnail_meta(),
                              "personalities": "/personalities (Maki gulabi, Adam neela ADAM ONLINE, Video Editor narangi, Quality Checker laal, Trend Scout teal, Community Dost baingani, Ayanokoji neela-grey overseer AYANOKOJI ONLINE — boot line, catchphrase, emotion wala aapas ka dialogue; API /api/personalities)",
                              "jaguar": "/jaguar (6 agents: Risk, Coding, Research, Navigator, Knowledge, Developer)",
-                             "jarvis_bridge": {"enabled": jarvis_bridge.enabled(), "endpoints": "POST /api/jarvis/command | GET /api/jarvis/poll | POST /api/jarvis/result | POST /api/jarvis/voice (suna command sirf likha text, recording nahi) | GET /api/jarvis/status; sab par X-Jarvis-Code header, bina sahi code 401"}, "used_today": _state["count"], "daily_cap": DAILY_CAP})
+                             "jarvis_bridge": {"enabled": jarvis_bridge.enabled(), "endpoints": "POST /api/jarvis/command | GET /api/jarvis/poll | POST /api/jarvis/result | POST /api/jarvis/voice (suna command sirf likha text, recording nahi) | POST /api/jarvis/event (phone ki halchal lagatar: kaun sa app khula hai, screen on/off, battery, naya app, security, danger, har minute heartbeat, maki_connect) | GET /api/jarvis/status; sab par X-Jarvis-Code header, bina sahi code 401"}, "used_today": _state["count"], "daily_cap": DAILY_CAP})
         elif self.path in ("/personalities", "/personalities.html"):
             body = personalities_page().encode()
             self.send_response(200)
@@ -3811,7 +3811,8 @@ class Handler(BaseHTTPRequestHandler):
                              "/api/maki-reply", "/api/discussion",
                              "/api/room-video/render", "/api/room-thumbnail/render",
                              "/api/jaguar/ask", "/api/jarvis/command",
-                             "/api/jarvis/result", "/api/jarvis/voice"):
+                             "/api/jarvis/result", "/api/jarvis/voice",
+                             "/api/jarvis/event"):
             return self._json(404, {"error": "Page nahi mila."})
         if not rate_ok(self.client_address[0]):
             return self._json(429, {"error": "Bahut tez bhej rahe ho, 1 minute ruko."})
@@ -3828,7 +3829,7 @@ class Handler(BaseHTTPRequestHandler):
             _state["count"] += 1
             return self._json(200, jaguar_page.jaguar_ask(task))
         if self.path in ("/api/jarvis/command", "/api/jarvis/result",
-                         "/api/jarvis/voice"):
+                         "/api/jarvis/voice", "/api/jarvis/event"):
             # Maki command bhejti hai / Jarvis result aur suna hua voice
             # command likha hua text bankar bhejta hai (recording nahi).
             if not jarvis_bridge.enabled():
@@ -3844,6 +3845,10 @@ class Handler(BaseHTTPRequestHandler):
             if self.path == "/api/jarvis/result":
                 if not jarvis_bridge.add_result(data):
                     return self._json(400, {"error": "result me id nahi hai"})
+                return self._json(200, {"saved": True})
+            if self.path == "/api/jarvis/event":
+                if not jarvis_bridge.add_event(data):
+                    return self._json(400, {"error": "event galat hai"})
                 return self._json(200, {"saved": True})
             if not jarvis_bridge.add_voice_text(data.get("text", "")):
                 return self._json(400, {"error": "voice text khaali hai"})
