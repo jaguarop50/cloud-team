@@ -21,6 +21,7 @@ from datetime import date, datetime, timedelta, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import video_pipeline
+import jaguar_page
 
 GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "").strip()
 GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-2.5-flash").strip()
@@ -3663,6 +3664,15 @@ class Handler(BaseHTTPRequestHandler):
             self.send_header("Cache-Control", "no-store")
             self.end_headers()
             self.wfile.write(data)
+        elif parsed.path == "/jaguar":
+            body = jaguar_page.PAGE.encode()
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+        elif parsed.path == "/api/jaguar/agents":
+            self._json(200, jaguar_page.BRAIN)
         elif parsed.path == "/api/personalities":
             self._json(200, {"personalities": PERSONALITIES})
         elif parsed.path == "/api/agent-data":
@@ -3700,6 +3710,7 @@ class Handler(BaseHTTPRequestHandler):
                              "thumbnail_screen": "/room screen: Thumbnail agent ke 3 cover options bina link daale khud dikhte hain; POST /api/room-thumbnail/render ya chat me 'Thumbnail, cover banao'; polling GET /api/room-thumbnail/latest, file GET /api/room-thumbnail/file",
                              "room_thumbnail": room_thumbnail_meta(),
                              "personalities": "/personalities (Maki gulabi, Adam neela ADAM ONLINE, Video Editor narangi, Quality Checker laal, Trend Scout teal, Community Dost baingani, Ayanokoji neela-grey overseer AYANOKOJI ONLINE — boot line, catchphrase, emotion wala aapas ka dialogue; API /api/personalities)",
+                             "jaguar": "/jaguar (6 agents: Risk, Coding, Research, Navigator, Knowledge, Developer)",
                              "used_today": _state["count"], "daily_cap": DAILY_CAP})
         elif self.path in ("/personalities", "/personalities.html"):
             body = personalities_page().encode()
@@ -3778,7 +3789,8 @@ class Handler(BaseHTTPRequestHandler):
                              "/api/agent-data", "/api/agents-data",
                              "/api/create-agent", "/api/maki-queue",
                              "/api/maki-reply", "/api/discussion",
-                             "/api/room-video/render", "/api/room-thumbnail/render"):
+                             "/api/room-video/render", "/api/room-thumbnail/render",
+                             "/api/jaguar/ask"):
             return self._json(404, {"error": "Page nahi mila."})
         if not rate_ok(self.client_address[0]):
             return self._json(429, {"error": "Bahut tez bhej rahe ho, 1 minute ruko."})
@@ -3786,6 +3798,14 @@ class Handler(BaseHTTPRequestHandler):
             data = self._read_json()
         except Exception:
             return self._json(400, {"error": "Galat data aaya."})
+        if self.path == "/api/jaguar/ask":
+            task = str(data.get("task", "")).strip()[:4000]
+            if not task:
+                return self._json(400, {"error": "task khaali hai"})
+            if not daily_count_ok():
+                return self._json(429, {"error": "Aaj ki limit poori ho gayi, kal try karo."})
+            _state["count"] += 1
+            return self._json(200, jaguar_page.jaguar_ask(task))
         if APP_PASSWORD and data.get("password") != APP_PASSWORD:
             return self._json(401, {"error": "App password galat hai."})
         if self.path in ("/api/video-plan", "/api/render"):

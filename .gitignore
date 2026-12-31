@@ -1,0 +1,6 @@
+.env
+__pycache__/
+*.pyc
+keys.txt
+jaguar_memory.json
+jaguar_memory_archive.json
