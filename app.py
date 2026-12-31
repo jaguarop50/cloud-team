@@ -3695,6 +3695,26 @@ class Handler(BaseHTTPRequestHandler):
         elif parsed.path == "/api/maki-queue":
             # Asli Maki ke liye: pending sawaal + pichhli baaton ka context.
             self._json(200, maki_queue_data())
+        elif parsed.path == "/api/jarvis/photo":
+            # Maki Dekho: latest camera photo, sirf sahi gupt code par.
+            # Photo ka public link nahi hai; bina code 401.
+            if not jarvis_bridge.enabled():
+                return self._json(503, {"error": "Jarvis bridge band hai: "
+                                        "server par JARVIS_BRIDGE_CODE set nahi hai."})
+            if not jarvis_bridge.auth_ok(self.headers.get("X-Jarvis-Code", "")):
+                return self._json(401, {"error": "Gupt code galat hai."})
+            photo = jarvis_bridge.latest_photo()
+            if not photo:
+                return self._json(404, {"error": "Abhi koi photo nahi hai. "
+                                        "Visal ne camera on nahi kiya hoga."})
+            body = photo["data"]
+            self.send_response(200)
+            self.send_header("Content-Type", photo["content_type"])
+            self.send_header("Content-Length", str(len(body)))
+            self.send_header("X-Photo-At", str(photo["at"]))
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            self.wfile.write(body)
         elif parsed.path in ("/api/jarvis/poll", "/api/jarvis/status"):
             # Maki <-> Jarvis bridge: bina sahi gupt code kuch nahi.
             if not jarvis_bridge.enabled():
@@ -3731,7 +3751,7 @@ class Handler(BaseHTTPRequestHandler):
                              "room_thumbnail": room_thumbnail_meta(),
                              "personalities": "/personalities (Maki gulabi, Adam neela ADAM ONLINE, Video Editor narangi, Quality Checker laal, Trend Scout teal, Community Dost baingani, Ayanokoji neela-grey overseer AYANOKOJI ONLINE — boot line, catchphrase, emotion wala aapas ka dialogue; API /api/personalities)",
                              "jaguar": "/jaguar (6 agents: Risk, Coding, Research, Navigator, Knowledge, Developer)",
-                             "jarvis_bridge": {"enabled": jarvis_bridge.enabled(), "endpoints": "POST /api/jarvis/command | GET /api/jarvis/poll | POST /api/jarvis/result | POST /api/jarvis/voice (suna command sirf likha text, recording nahi) | POST /api/jarvis/event (phone ki halchal lagatar: kaun sa app khula hai, screen on/off, battery, naya app, security, danger, har minute heartbeat, maki_connect) | GET /api/jarvis/status; sab par X-Jarvis-Code header, bina sahi code 401"}, "used_today": _state["count"], "daily_cap": DAILY_CAP})
+                             "jarvis_bridge": {"enabled": jarvis_bridge.enabled(), "endpoints": "POST /api/jarvis/command | GET /api/jarvis/poll | POST /api/jarvis/result | POST /api/jarvis/voice (suna command sirf likha text, recording nahi) | POST /api/jarvis/event (phone ki halchal lagatar: kaun sa app khula hai, screen on/off, battery, naya app, security, danger, har minute heartbeat, maki_connect) | GET /api/jarvis/status | POST /api/jarvis/photo (Visal ke on kiye camera ki latest photo, sirf ek rehti hai) | GET /api/jarvis/photo (wahi latest photo, sirf code par, public link nahi); sab par X-Jarvis-Code header, bina sahi code 401"}, "used_today": _state["count"], "daily_cap": DAILY_CAP})
         elif self.path in ("/personalities", "/personalities.html"):
             body = personalities_page().encode()
             self.send_response(200)
@@ -3812,8 +3832,28 @@ class Handler(BaseHTTPRequestHandler):
                              "/api/room-video/render", "/api/room-thumbnail/render",
                              "/api/jaguar/ask", "/api/jarvis/command",
                              "/api/jarvis/result", "/api/jarvis/voice",
-                             "/api/jarvis/event"):
+                             "/api/jarvis/event", "/api/jarvis/photo"):
             return self._json(404, {"error": "Page nahi mila."})
+        if self.path == "/api/jarvis/photo":
+            # Maki Dekho camera photo: raw JPEG body, JSON nahi.
+            # Har ~5 second me ek photo aati hai, isliye aam rate
+            # limit se pehle, lekin gupt code ki jaanch sabse pehle.
+            if not jarvis_bridge.enabled():
+                return self._json(503, {"error": "Jarvis bridge band hai: "
+                                        "server par JARVIS_BRIDGE_CODE set nahi hai."})
+            if not jarvis_bridge.auth_ok(self.headers.get("X-Jarvis-Code", "")):
+                return self._json(401, {"error": "Gupt code galat hai."})
+            try:
+                length = int(self.headers.get("Content-Length", 0))
+            except Exception:
+                length = 0
+            if length <= 0 or length > jarvis_bridge.MAX_PHOTO_BYTES:
+                return self._json(400, {"error": "Photo ka size sahi nahi hai."})
+            raw = self.rfile.read(length)
+            if not jarvis_bridge.add_photo(raw):
+                return self._json(400, {"error": "Photo JPEG nahi lagi, save nahi hui."})
+            return self._json(200, {"saved": True,
+                                    "photo": jarvis_bridge.photo_meta()})
         if not rate_ok(self.client_address[0]):
             return self._json(429, {"error": "Bahut tez bhej rahe ho, 1 minute ruko."})
         try:

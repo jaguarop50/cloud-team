@@ -17,6 +17,10 @@ Suraksha:
   karna, OTP/password bharna is bridge me hai hi nahi.
 - Command 2 minute me expire ho jata hai; purana command dobara nahi
   chalta. Voice text me lambe number (OTP jaise) chhupa diye jate hain.
+- "Maki Dekho" camera (v2.4): photo sirf tab aati hai jab Visal khud
+  Jarvis app me camera on kare. Server par sirf SABSE LATEST ek photo
+  rehti hai (purani overwrite, history nahi), bina sahi code photo
+  na aati hai na milti hai, aur photo ka koi public link nahi banta.
 """
 import hmac
 import os
@@ -41,7 +45,7 @@ ACTIONS = {
     "instagram_messenger",  # Instagram khol kar upar message icon tap
 }
 
-_lock = threading.Lock()
+_lock = threading.RLock()  # status() photo_meta() ko lock ke andar bulata hai
 _queue = []                # pending/delivered commands
 _results = {}              # id -> result dict
 _voice_log = []            # [{at, text}] sirf likha hua, recording nahi
@@ -49,6 +53,8 @@ _events = []               # [{at, kind, text}] phone ki halchal, Maki status me
 _last_seen = 0.0           # app ne aakhri baar kab poll kiya
 _last_heartbeat = None     # {at, text} har minute wali phone ki haalat
 _last_maki_connect = None  # {at, text} Visal ne kab "Maki connect karo" bola
+_latest_photo = None       # {at, data(bytes), content_type} sirf ek, latest
+MAX_PHOTO_BYTES = 400000   # chhoti compressed photo hi chalegi
 
 _LONG_DIGITS = re.compile(r"\d[\d\s-]{3,}\d")
 
@@ -179,6 +185,44 @@ def add_event(data):
     return True
 
 
+def add_photo(data):
+    """Visal ke on kiye camera ki latest photo rakho. Sirf ek photo:
+    nayi aate hi purani mit jati hai, history kabhi nahi banti.
+    Sirf chhoti JPEG chalegi; galat/badi photo par False."""
+    global _latest_photo
+    if not data or len(data) > MAX_PHOTO_BYTES:
+        return False
+    if data[:2] != b"\xff\xd8":        # JPEG ka nishan
+        return False
+    with _lock:
+        _latest_photo = {"at": _now(), "data": bytes(data),
+                         "content_type": "image/jpeg"}
+    return True
+
+
+def latest_photo():
+    """Latest photo {at, data, content_type} ya None. Sirf code wale
+    ko milti hai (app.py auth jaanchta hai); public link nahi hai."""
+    with _lock:
+        return dict(_latest_photo) if _latest_photo else None
+
+
+def clear_photo():
+    """Latest photo mita do (test ke baad / Visal bole to)."""
+    global _latest_photo
+    with _lock:
+        _latest_photo = None
+
+
+def photo_meta():
+    with _lock:
+        if not _latest_photo:
+            return None
+        return {"at": _latest_photo["at"],
+                "bytes": len(_latest_photo["data"]),
+                "seconds_ago": round(_now() - _latest_photo["at"])}
+
+
 def status():
     with _lock:
         _prune()
@@ -197,4 +241,6 @@ def status():
                 if _last_heartbeat else None),
             "last_maki_connect": (
                 dict(_last_maki_connect) if _last_maki_connect else None),
+            # Maki Dekho camera: sirf samay/size, photo status me nahi
+            "latest_photo": photo_meta(),
         }
