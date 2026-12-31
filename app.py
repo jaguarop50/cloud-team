@@ -22,6 +22,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import video_pipeline
 import jaguar_page
+import dashboard_page
 
 GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "").strip()
 GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-2.5-flash").strip()
@@ -2525,7 +2526,7 @@ textarea{width:100%;box-sizing:border-box;padding:11px;border-radius:14px;font-s
 #videostop{background:#312e5f;color:#fff}
 </style></head><body><main>
 <div class="meeting-bar"><h2 style="margin:6px 0">🌌 Team Update Meeting <small>Galaxy Studio</small></h2>
-<a href="/personalities" style="color:#f472b6;font-weight:800">✨ Personalities</a> <span><span class="live-dot"></span> <small>Meeting live • saare 16 agents hazir • password nahi hai • sirf hamari team</small></span></div>
+<a href="/personalities" style="color:#f472b6;font-weight:800">✨ Personalities</a> <a href="/dashboard" style="color:#ffb300;font-weight:800">🏆 Dashboard</a> <a href="/jaguar" style="color:#38d6ff;font-weight:800">🐆 Jaguar AI</a> <span><span class="live-dot"></span> <small>Meeting live • saare 16 agents hazir • password nahi hai • sirf hamari team</small></span></div>
 <p><small>Mic khud khula hai — bas bolo, jiska naam loge woh jawab dega. Saare 16 agents ke tile neeche dikh rahe hain, kisi par bhi tap karke seedha usse baat karo. Baat/discussion ke liye permission maangne ki zaroorat nahi — team seedha baat karegi. Tile par tap karke agent bhi chun sakte ho — har agent ki awaaz (pitch/speed) aur face alag hai, bolne wale ka face chamkega, munh hilega aur baat ke hisab se gussa, hasna, hairan ya khush wala reaction aayega. Har baat memory me save hoti hai, taaki Maki baad me Adam se poochh sake. Sach ye hai: agents asli video participant nahi hain, unki awaaz is phone ke speaker se aati hai aur jawab neeche chat me bhi dikhta hai. Asli Maki bhi room me live voice me nahi aa sakti — Maki tile ya "Maki ko Bulao" se sawaal bhejo, woh queue me save hoga, Maki bahar se padhkar jawab bhejegi aur jawab yahi Maki ki alag awaaz me sunai dega. Thoda delay hoga, real-time nahi hai. Room ki har baat save hoti hai, taaki Maki yaad rakhkar jawab de.</small></p>
 <div id="grid">
 <div class="tile boss" data-agent="" data-label="Visal"><span class="mic-ico">🎤</span><div class="avatar">👑</div><div class="tile-name">Visal</div><div class="tile-role">Boss</div><span class="tile-status" id="st-visal">🟢 Meeting me hai</span></div>
@@ -3666,6 +3667,13 @@ class Handler(BaseHTTPRequestHandler):
             self.wfile.write(data)
         elif parsed.path == "/jaguar":
             body = jaguar_page.PAGE.encode()
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+        elif parsed.path in ("/dashboard", "/dashboard.html"):
+            body = dashboard_page.PAGE.encode()
             self.send_response(200)
             self.send_header("Content-Type", "text/html; charset=utf-8")
             self.send_header("Content-Length", str(len(body)))
