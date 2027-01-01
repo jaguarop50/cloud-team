@@ -3944,7 +3944,12 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json(400, {"error": "Video detail save nahi hui."})
             return self._json(200, {"saved": True,
                                     "video": jarvis_bridge.video_meta()})
-        if not rate_ok(self.client_address[0]):
+        # Jarvis ke sahi-code wale post aam 20/minute hadh me nahi
+        # atkenge; unki apni hadh jarvis_bridge.rate_ok hai, jo
+        # code jaanch ke baad lagti hai (neeche).
+        if self.path not in ("/api/jarvis/command", "/api/jarvis/result",
+                             "/api/jarvis/voice", "/api/jarvis/event") \
+                and not rate_ok(self.client_address[0]):
             return self._json(429, {"error": "Bahut tez bhej rahe ho, 1 minute ruko."})
         try:
             data = self._read_json()
@@ -3967,6 +3972,8 @@ class Handler(BaseHTTPRequestHandler):
                                         "server par JARVIS_BRIDGE_CODE set nahi hai."})
             if not jarvis_bridge.auth_ok(self.headers.get("X-Jarvis-Code", "")):
                 return self._json(401, {"error": "Gupt code galat hai."})
+            if not jarvis_bridge.rate_ok(self.client_address[0]):
+                return self._json(429, {"error": "Jarvis ki hadh bhar gayi hai, 1 minute ruko."})
             if self.path == "/api/jarvis/command":
                 cmd, why = jarvis_bridge.add_command(data)
                 if cmd is None:

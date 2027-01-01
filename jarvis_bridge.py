@@ -148,14 +148,41 @@ def add_result(data):
     return True
 
 
+def rate_ok(ip):
+    """Jarvis ki apni rate hadh: sahi code wale phone ki voice,
+    event aur result post aam website wali 20/minute hadh me na
+    atkein (2027-01-01: status ping chal raha tha par voice post
+    429 par ruk sakta tha, isliye voice_log khaali dikha). Phone
+    har kuch second me halchal bhej sakta hai, isliye hadh zyada
+    hai, lekin band nahi hai."""
+    now = _now()
+    with _lock:
+        hits = [t for t in _jarvis_hits.get(ip, []) if t > now - 60]
+        if len(hits) >= 180:
+            _jarvis_hits[ip] = hits
+            return False
+        hits.append(now)
+        _jarvis_hits[ip] = hits
+        if len(_jarvis_hits) > 1000:
+            _jarvis_hits.clear()
+            _jarvis_hits[ip] = hits
+    return True
+
+
 def add_voice_text(text):
     """Suna gaya voice command, sirf likha hua. Recording kabhi nahi."""
+    global _last_maki_connect
     clean = _LONG_DIGITS.sub("[number chhupaya]", str(text or "").strip())[:500]
     if not clean:
         return False
     with _lock:
         _voice_log.append({"at": _now(), "text": clean})
         del _voice_log[:-MAX_VOICE_LOG]
+        # Connect wala command voice se aaya hai to wahi connect ka
+        # saboot hai, chahe alag event post ruk gaya ho.
+        if clean.startswith("[MAKI CONNECT KARO]"):
+            _last_maki_connect = {"at": _now(), "kind": "maki_connect",
+                                  "text": clean}
     return True
 
 
@@ -257,6 +284,7 @@ def status():
 # command se screen capture kabhi start nahi hota.
 _latest_video = None       # {at, meta, thumb(bytes|None), file(bytes|None), file_type}
 _latest_screen = None      # {at, data, content_type} sirf latest frame
+_jarvis_hits = {}          # ip -> [samay] Jarvis ki apni rate hadh
 MAX_VIDEO_BYTES = 20 * 1024 * 1024   # poori video ki hadh 20 MB
 MAX_THUMB_BYTES = 400000
 
