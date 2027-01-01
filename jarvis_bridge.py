@@ -54,6 +54,8 @@ _last_seen = 0.0           # app ne aakhri baar kab poll kiya
 _last_heartbeat = None     # {at, text} har minute wali phone ki haalat
 _last_maki_connect = None  # {at, text} Visal ne kab "Maki connect karo" bola
 _latest_photo = None       # {at, data(bytes), content_type} sirf ek, latest
+_security_sync = None      # latest security seal receipt (record kabhi nahi)
+_security_history = []     # pichhle seal, rollback pakadne ke liye
 MAX_PHOTO_BYTES = 400000   # chhoti compressed photo hi chalegi
 
 _LONG_DIGITS = re.compile(r"\d[\d\s-]{3,}\d")
@@ -250,6 +252,87 @@ def photo_meta():
                 "seconds_ago": round(_now() - _latest_photo["at"])}
 
 
+
+_HEX64 = re.compile(r"^[0-9a-f]{64}$")
+
+def add_security_sync(data):
+    """Jarvis security/blockchain seal server par (v3.7).
+
+    Asal record kabhi nahi aata — sirf kul block, ghumte kram me
+    head hash (A/B pehchan chhupi), aur bahar wali ghumti layer
+    ka epoch/seal. Server receipt deta hai aur peeche jaana
+    (rollback: total ghata, epoch peeche, wahi epoch par alag
+    seal) pakad kar HIGH ALERT flag lagata hai. Galat data par
+    (None, wajah)."""
+    global _security_sync
+    if not isinstance(data, dict):
+        return None, "data galat hai"
+    try:
+        total = int(data.get("total", -1))
+    except (TypeError, ValueError):
+        return None, "total number nahi hai"
+    if total < 0 or total > 400000:
+        return None, "total hadh se bahar hai"
+    heads = data.get("head_hashes") or []
+    totals = data.get("chain_totals") or []
+    if len(heads) != 4 or any(not _HEX64.match(str(h)) for h in heads):
+        return None, "head hash sahi nahi hai"
+    if len(totals) != 4:
+        return None, "chain total sahi nahi hai"
+    try:
+        totals = [max(0, min(400000, int(t))) for t in totals]
+    except (TypeError, ValueError):
+        return None, "chain total number nahi hai"
+    if sum(totals) != total:
+        return None, "chain total kul se nahi milta"
+    outer = data.get("outer") or {}
+    try:
+        epoch = int(outer.get("epoch", 0))
+        angle = int(outer.get("angle", -1))
+        decoys = int(outer.get("decoys", 0))
+    except (TypeError, ValueError):
+        return None, "outer layer number galat hai"
+    seal = str(outer.get("seal", ""))
+    egg = str(outer.get("egg", ""))
+    perm = str(outer.get("perm", ""))
+    if epoch < 1 or not _HEX64.match(seal) or not _HEX64.match(egg):
+        return None, "outer layer seal sahi nahi hai"
+    if sorted(perm) != ["0", "1", "2", "3"]:
+        return None, "outer layer kram sahi nahi hai"
+    alert = False
+    reason = ""
+    if not data.get("ok", True) or not outer.get("ok", True):
+        alert = True
+        reason = "phone ne khud HIGH ALERT bheja hai"
+    with _lock:
+        prev = _security_sync
+        if prev:
+            if total < prev["total"]:
+                alert = True
+                reason = "rollback: kul block peeche gaya"
+            elif epoch < prev["outer"]["epoch"]:
+                alert = True
+                reason = "rollback: outer layer epoch peeche gaya"
+            elif epoch == prev["outer"]["epoch"] \
+                    and seal != prev["outer"]["seal"]:
+                alert = True
+                reason = "wahi epoch par alag seal — tamper shak"
+        entry = {
+            "at": _now(), "total": total, "chain_totals": totals,
+            "head_hashes": [str(h) for h in heads],
+            "app_version": str(data.get("app_version", ""))[:20],
+            "ok": bool(data.get("ok", True)),
+            "outer": {"epoch": epoch, "angle": angle, "perm": perm,
+                      "seal": seal, "egg": egg, "decoys": decoys},
+            "alert": alert, "reason": reason,
+        }
+        _security_sync = entry
+        _security_history.append(entry)
+        del _security_history[:-100]
+        return {"accepted": True, "alert": alert, "reason": reason,
+                "server_at": entry["at"], "total": total,
+                "epoch": epoch, "sync_count": len(_security_history)}, ""
+
 def status():
     with _lock:
         _prune()
@@ -272,6 +355,8 @@ def status():
             "latest_photo": photo_meta(),
             "latest_video": video_meta(),
             "latest_screen": screen_meta(),
+            # Security/blockchain seal: sirf total/epoch/seal, record nahi
+            "security_sync": dict(_security_sync) if _security_sync else None,
         }
 
 # --- Video Maki ko bhejo (v2.5) + Maki Dekho Screen ---

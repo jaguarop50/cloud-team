@@ -107,6 +107,7 @@ const MEMBERS=[
 ["📈","Trend Scout","Trending topic aur first-frame idea"],
 ["💬","Community Dost","Comment padhna, jawab, best comment se agli video"],
 ["♟️","Ayanokoji","Overseer — sab par nazar, discipline"],
+["🚨","Security","High Alert — sirf Visal ki awaaz pehchanna, account safety, spam/fraud pakadna"],
 ["🛡️","Jaguar Risk","Risk ginna — loss limit ki raksha"],
 ["💻","Jaguar Coding","Code likhna, app banana"],
 ["🔎","Jaguar Research","Search, jaankari, sach check"],

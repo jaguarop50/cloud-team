@@ -3726,7 +3726,8 @@ class Handler(BaseHTTPRequestHandler):
         elif parsed.path in ("/api/jarvis/video-meta",
                              "/api/jarvis/video-thumb",
                              "/api/jarvis/video-file",
-                             "/api/jarvis/screen-frame"):
+                             "/api/jarvis/screen-frame",
+                             "/api/jarvis/security-sync"):
             # Video Maki ko bhejo / Maki Dekho Screen: sirf gupt code
             # par, public link nahi. Video/screen sirf Visal ke khud
             # bhejne/chalu karne par aati hai, remote se kabhi nahi.
@@ -3882,7 +3883,9 @@ class Handler(BaseHTTPRequestHandler):
                              "/api/jarvis/result", "/api/jarvis/voice",
                              "/api/jarvis/event", "/api/jarvis/photo",
                              "/api/jarvis/video-meta", "/api/jarvis/video-file",
-                             "/api/jarvis/screen-frame"):
+                             "/api/jarvis/screen-frame",
+                             "/api/jarvis/security-sync",
+                             "/api/jarvis/maki-chat"):
             return self._json(404, {"error": "Page nahi mila."})
         if self.path == "/api/jarvis/photo":
             # Maki Dekho camera photo: raw JPEG body, JSON nahi.
@@ -3948,7 +3951,9 @@ class Handler(BaseHTTPRequestHandler):
         # atkenge; unki apni hadh jarvis_bridge.rate_ok hai, jo
         # code jaanch ke baad lagti hai (neeche).
         if self.path not in ("/api/jarvis/command", "/api/jarvis/result",
-                             "/api/jarvis/voice", "/api/jarvis/event") \
+                             "/api/jarvis/voice", "/api/jarvis/event",
+                             "/api/jarvis/security-sync",
+                             "/api/jarvis/maki-chat") \
                 and not rate_ok(self.client_address[0]):
             return self._json(429, {"error": "Bahut tez bhej rahe ho, 1 minute ruko."})
         try:
@@ -3964,7 +3969,9 @@ class Handler(BaseHTTPRequestHandler):
             _state["count"] += 1
             return self._json(200, jaguar_page.jaguar_ask(task))
         if self.path in ("/api/jarvis/command", "/api/jarvis/result",
-                         "/api/jarvis/voice", "/api/jarvis/event"):
+                         "/api/jarvis/voice", "/api/jarvis/event",
+                         "/api/jarvis/security-sync",
+                         "/api/jarvis/maki-chat"):
             # Maki command bhejti hai / Jarvis result aur suna hua voice
             # command likha hua text bankar bhejta hai (recording nahi).
             if not jarvis_bridge.enabled():
@@ -3987,6 +3994,44 @@ class Handler(BaseHTTPRequestHandler):
                 if not jarvis_bridge.add_event(data):
                     return self._json(400, {"error": "event galat hai"})
                 return self._json(200, {"saved": True})
+            if self.path == "/api/jarvis/security-sync":
+                receipt, why = jarvis_bridge.add_security_sync(data)
+                if receipt is None:
+                    return self._json(400, {"error": why})
+                return self._json(200, receipt)
+            if self.path == "/api/jarvis/maki-chat":
+                # Jarvis app se seedhi baat (v4.0): sawaal asli Maki ki
+                # queue me bhi jata hai, aur server brain Maki ke andaaz
+                # me turant jawab deta hai taaki app khud bol sake.
+                text = str(data.get("text", "")).strip()[:1000]
+                if not text:
+                    return self._json(400, {"error": "text khaali hai"})
+                queued = queue_maki_question("[Jarvis app] " + text)
+                jarvis_bridge.add_voice_text("[MAKI SAWAL] " + text)
+                reply = ""
+                if GEMINI_API_KEY and daily_count_ok():
+                    _state["count"] += 1
+                    try:
+                        reply = _gemini_text(
+                            "Tum Maki ho, Visal ki dost aur team ki main. "
+                            "Jarvis app se baat ho rahi hai. Short, pyaari, "
+                            "sweet Roman Hindi me jawab do, lecture nahi, "
+                            "robotic nahi. 2-3 chhoti line. Jo confirm na "
+                            "ho wo ho gaya mat bolo. Paisa/upload/login par "
+                            "Visal ki permission bina aage mat badho.",
+                            text, max_tokens=220)
+                    except Exception:
+                        reply = ""
+                if not reply:
+                    reply = ("Visal, tumhari baat mujh tak pahunch gayi hai. "
+                             "Abhi turant jawab wala brain nahi chala, "
+                             "sawaal asli Maki ki queue me hai, jawab "
+                             "aate hi main bol dungi.")
+                turn = record_conversation("maki", text)
+                turn["reply"] = _clean_turn_text(reply, strict=False)
+                return self._json(200, {"reply": reply[:600],
+                                        "queued": queued,
+                                        "brain": bool(GEMINI_API_KEY)})
             if not jarvis_bridge.add_voice_text(data.get("text", "")):
                 return self._json(400, {"error": "voice text khaali hai"})
             return self._json(200, {"saved": True})
