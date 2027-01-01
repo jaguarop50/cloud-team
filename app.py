@@ -3715,6 +3715,46 @@ class Handler(BaseHTTPRequestHandler):
             self.send_header("Cache-Control", "no-store")
             self.end_headers()
             self.wfile.write(body)
+        elif parsed.path in ("/api/jarvis/video-meta",
+                             "/api/jarvis/video-thumb",
+                             "/api/jarvis/video-file",
+                             "/api/jarvis/screen-frame"):
+            # Video Maki ko bhejo / Maki Dekho Screen: sirf gupt code
+            # par, public link nahi. Video/screen sirf Visal ke khud
+            # bhejne/chalu karne par aati hai, remote se kabhi nahi.
+            if not jarvis_bridge.enabled():
+                return self._json(503, {"error": "Jarvis bridge band hai."})
+            if not jarvis_bridge.auth_ok(self.headers.get("X-Jarvis-Code", "")):
+                return self._json(401, {"error": "Gupt code galat hai."})
+            if parsed.path == "/api/jarvis/video-meta":
+                meta = jarvis_bridge.video_meta()
+                if not meta:
+                    return self._json(404, {"error": "Abhi koi video nahi aayi."})
+                return self._json(200, meta)
+            if parsed.path == "/api/jarvis/screen-frame":
+                frame = jarvis_bridge.latest_screen()
+                if not frame:
+                    return self._json(404, {"error": "Abhi koi screen frame nahi hai. Visal ne Maki Dekho Screen on nahi kiya hoga."})
+                body, ctype, at = frame["data"], frame["content_type"], frame["at"]
+            else:
+                video = jarvis_bridge.latest_video()
+                if parsed.path == "/api/jarvis/video-thumb":
+                    if not video or not video.get("thumb"):
+                        return self._json(404, {"error": "Video ka thumbnail nahi hai."})
+                    body, ctype, at = video["thumb"], "image/jpeg", video["at"]
+                else:
+                    if not video or not video.get("file"):
+                        return self._json(404, {"error": "Poori video nahi bheji gayi, sirf detail/thumbnail hai."})
+                    body = video["file"]
+                    ctype = video.get("file_type") or "video/mp4"
+                    at = video["at"]
+            self.send_response(200)
+            self.send_header("Content-Type", ctype)
+            self.send_header("Content-Length", str(len(body)))
+            self.send_header("X-At", str(at))
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            self.wfile.write(body)
         elif parsed.path in ("/api/jarvis/poll", "/api/jarvis/status"):
             # Maki <-> Jarvis bridge: bina sahi gupt code kuch nahi.
             if not jarvis_bridge.enabled():
@@ -3832,7 +3872,9 @@ class Handler(BaseHTTPRequestHandler):
                              "/api/room-video/render", "/api/room-thumbnail/render",
                              "/api/jaguar/ask", "/api/jarvis/command",
                              "/api/jarvis/result", "/api/jarvis/voice",
-                             "/api/jarvis/event", "/api/jarvis/photo"):
+                             "/api/jarvis/event", "/api/jarvis/photo",
+                             "/api/jarvis/video-meta", "/api/jarvis/video-file",
+                             "/api/jarvis/screen-frame"):
             return self._json(404, {"error": "Page nahi mila."})
         if self.path == "/api/jarvis/photo":
             # Maki Dekho camera photo: raw JPEG body, JSON nahi.
@@ -3854,6 +3896,46 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json(400, {"error": "Photo JPEG nahi lagi, save nahi hui."})
             return self._json(200, {"saved": True,
                                     "photo": jarvis_bridge.photo_meta()})
+        if self.path in ("/api/jarvis/video-meta", "/api/jarvis/video-file",
+                         "/api/jarvis/screen-frame"):
+            # Video/screen upload: gupt code sabse pehle. Sirf Visal
+            # ke khud chunne/confirm karne par app bhejta hai.
+            if not jarvis_bridge.enabled():
+                return self._json(503, {"error": "Jarvis bridge band hai."})
+            if not jarvis_bridge.auth_ok(self.headers.get("X-Jarvis-Code", "")):
+                return self._json(401, {"error": "Gupt code galat hai."})
+            try:
+                length = int(self.headers.get("Content-Length", 0))
+            except Exception:
+                length = 0
+            limit = (jarvis_bridge.MAX_VIDEO_BYTES
+                     if self.path == "/api/jarvis/video-file" else 900000)
+            if length <= 0 or length > limit:
+                return self._json(400, {"error": "Size hadh se zyada hai."})
+            raw = self.rfile.read(length)
+            if self.path == "/api/jarvis/screen-frame":
+                if not jarvis_bridge.add_screen_frame(raw):
+                    return self._json(400, {"error": "Screen frame JPEG nahi laga."})
+                return self._json(200, {"saved": True,
+                                        "screen": jarvis_bridge.screen_meta()})
+            if self.path == "/api/jarvis/video-file":
+                ctype = self.headers.get("Content-Type", "video/mp4")
+                if not jarvis_bridge.add_video_file(raw, ctype):
+                    return self._json(400, {"error": "Video save nahi hui."})
+                return self._json(200, {"saved": True,
+                                        "video": jarvis_bridge.video_meta()})
+            try:
+                import base64 as _b64
+                data = json.loads(raw or b"{}")
+                thumb = None
+                if data.get("thumb_b64"):
+                    thumb = _b64.b64decode(data["thumb_b64"])
+            except Exception:
+                return self._json(400, {"error": "Galat data aaya."})
+            if not jarvis_bridge.add_video_meta(data, thumb):
+                return self._json(400, {"error": "Video detail save nahi hui."})
+            return self._json(200, {"saved": True,
+                                    "video": jarvis_bridge.video_meta()})
         if not rate_ok(self.client_address[0]):
             return self._json(429, {"error": "Bahut tez bhej rahe ho, 1 minute ruko."})
         try:

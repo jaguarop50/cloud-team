@@ -243,4 +243,98 @@ def status():
                 dict(_last_maki_connect) if _last_maki_connect else None),
             # Maki Dekho camera: sirf samay/size, photo status me nahi
             "latest_photo": photo_meta(),
+            "latest_video": video_meta(),
+            "latest_screen": screen_meta(),
         }
+
+# --- Video Maki ko bhejo (v2.5) + Maki Dekho Screen ---
+# Video sirf tab aati hai jab Visal khud Jarvis app me video chune
+# aur bhejna confirm kare. Server par sirf SABSE LATEST ek video ki
+# detail, thumbnail aur (agar Visal ne bheji ho to) poori file rehti
+# hai; nayi aate hi purani overwrite. Public link kabhi nahi.
+# Screen frame sirf tab aata hai jab Visal khud 'Maki Dekho Screen'
+# chalu kare aur Android permission popup par Allow dabaye; remote
+# command se screen capture kabhi start nahi hota.
+_latest_video = None       # {at, meta, thumb(bytes|None), file(bytes|None), file_type}
+_latest_screen = None      # {at, data, content_type} sirf latest frame
+MAX_VIDEO_BYTES = 20 * 1024 * 1024   # poori video ki hadh 20 MB
+MAX_THUMB_BYTES = 400000
+
+
+def add_video_meta(meta, thumb=None):
+    global _latest_video
+    if not isinstance(meta, dict):
+        return False
+    clean = {}
+    for k in ("name", "mime"):
+        clean[k] = str(meta.get(k, ""))[:200]
+    for k in ("size", "duration_ms", "width", "height"):
+        try:
+            clean[k] = max(0, int(meta.get(k, 0)))
+        except (TypeError, ValueError):
+            clean[k] = 0
+    if thumb is not None and (len(thumb) > MAX_THUMB_BYTES
+                              or thumb[:2] != b"\xff\xd8"):
+        thumb = None
+    with _lock:
+        _latest_video = {"at": _now(), "meta": clean,
+                         "thumb": bytes(thumb) if thumb else None,
+                         "file": None, "file_type": ""}
+    return True
+
+
+def add_video_file(data, content_type="video/mp4"):
+    global _latest_video
+    if not data or len(data) > MAX_VIDEO_BYTES:
+        return False
+    if not str(content_type).startswith("video/"):
+        content_type = "video/mp4"
+    with _lock:
+        if _latest_video is None:
+            _latest_video = {"at": _now(), "meta": {}, "thumb": None,
+                             "file": None, "file_type": ""}
+        _latest_video["file"] = bytes(data)
+        _latest_video["file_type"] = content_type
+        _latest_video["at"] = _now()
+    return True
+
+
+def latest_video():
+    with _lock:
+        return dict(_latest_video) if _latest_video else None
+
+
+def video_meta():
+    with _lock:
+        if not _latest_video:
+            return None
+        return {"at": _latest_video["at"],
+                "seconds_ago": round(_now() - _latest_video["at"]),
+                "meta": dict(_latest_video["meta"]),
+                "has_thumb": bool(_latest_video["thumb"]),
+                "has_file": bool(_latest_video["file"]),
+                "file_bytes": len(_latest_video["file"] or b"")}
+
+
+def add_screen_frame(data):
+    global _latest_screen
+    if not data or len(data) > MAX_PHOTO_BYTES or data[:2] != b"\xff\xd8":
+        return False
+    with _lock:
+        _latest_screen = {"at": _now(), "data": bytes(data),
+                          "content_type": "image/jpeg"}
+    return True
+
+
+def latest_screen():
+    with _lock:
+        return dict(_latest_screen) if _latest_screen else None
+
+
+def screen_meta():
+    with _lock:
+        if not _latest_screen:
+            return None
+        return {"at": _latest_screen["at"],
+                "bytes": len(_latest_screen["data"]),
+                "seconds_ago": round(_now() - _latest_screen["at"])}
